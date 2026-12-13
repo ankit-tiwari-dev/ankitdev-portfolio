@@ -19,7 +19,6 @@ import {
   Layers, 
   Layout, 
   Linkedin, 
-  Mail, 
   Monitor, 
   X,
   Map,
@@ -67,6 +66,8 @@ import emailHistory from './assets/email_history.png';
 import emailLogs from './assets/email_logs.png';
 import emailView from './assets/email_view.png';
 import emailSummary from './assets/email_summary.png';
+import proctordDashboard from './assets/proctord_dashboard.png';
+import proctordSessions from './assets/proctord_sessions.png';
 
 import { portfolioData, type ProjectRecord, type SkillRecord } from './data/portfolio';
 import './index.css';
@@ -154,7 +155,6 @@ function App() {
   const filteredProjects = portfolioData.projects;
 
   const [askPanelOpen, setAskPanelOpen] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true);
   const [askPanelContent, setAskPanelContent] = useState<AskPanelState>(
     getAskPanelContent('Explain a project'),
   );
@@ -221,11 +221,6 @@ function App() {
 
 
 
-      <AnimatePresence>
-        {showWelcome ? (
-          <WelcomeScreen onEnter={() => setShowWelcome(false)} />
-        ) : null}
-      </AnimatePresence>
 
       <main className="relative z-10">
         <section
@@ -303,9 +298,9 @@ function App() {
                       >
                         <span className="block tracking-tight">{portfolioData.identity.name}</span>
                         <span className="hero-editorial-subline flex flex-col lg:flex-row lg:items-center gap-2">
-                          <span className="text-white">Full Stack Developer</span>
+                          <span className="text-white">Backend Engineer Intern</span>
                           <span className="hidden lg:block h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          <span className="text-amber-500/80">AI Enthusiast</span>
+                          <span className="text-amber-500/80">@ TestDino</span>
                         </span>
                       </motion.h1>
                     </div>
@@ -329,7 +324,7 @@ function App() {
                         transition={{ duration: 0.8, delay: 0.16 }}
                         className="hero-editorial-lead text-center lg:text-left"
                       >
-                        I design and build intelligent digital products with strong backend systems.
+                        I build backend services, test automation and developer tools that hold up in production.
                       </motion.p>
                       <motion.p
                         initial={{ opacity: 0, y: 36 }}
@@ -369,7 +364,7 @@ function App() {
                     Focus
                   </p>
                   <p className="mt-2 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-                    Building product experiences where intelligence, system design, and frontend clarity work together.
+                    Microservices, Playwright automation and CI/CD at TestDino; open-source guardrails for AI coding agents with Proctord.
                   </p>
                 </div>
 
@@ -414,7 +409,7 @@ function App() {
                 </div>
                 <div className="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
                   <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2 font-mono italic">Stack</p>
-                  <p className="text-sm text-slate-300 font-medium">MERN + AI Systems</p>
+                  <p className="text-sm text-slate-300 font-medium">Node.js, TypeScript, Postgres</p>
                 </div>
               </div>
             </motion.div>
@@ -520,7 +515,7 @@ function App() {
           <SectionIntro
             eyebrow="Chronicle"
             title="Education & Journey"
-            body="A timeline of my growth as a developer, from university foundations to building AI applications."
+            body="A timeline of my growth as a developer, from university foundations to shipping production backend work at TestDino."
           />
 
           <div className="relative mt-24" ref={achievementsRef}>
@@ -891,7 +886,7 @@ function App() {
                 <div className="h-0.5 w-12 bg-amber-500 rounded-full" />
               </div>
               <p className="text-xs leading-7 text-slate-500 max-w-xs font-mono uppercase tracking-wider italic">
-                Full Stack Engineer focused on architectural reliability and AI-integrated products.
+                Backend Engineer Intern at TestDino. Building Proctord, open-source guardrails for AI coding agents.
               </p>
               <div className="flex items-center gap-4 pt-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-slate-400 group hover:bg-amber-500 hover:text-black transition-all">
@@ -1249,248 +1244,6 @@ function BackgroundScene({ isPaused }: { isPaused: boolean }) {
   );
 }
 
-function WelcomeScreen({ onEnter }: { onEnter: () => void }) {
-  const [phase, setPhase] = useState<'idle' | 'reveal'>('idle');
-  const [lineIndex, setLineIndex] = useState(0);
-
-  const terminalLines = [
-    '> Initializing environment...',
-    '> Loading project data...  ✓',
-    '> Compiling skills...  ✓',
-    '> Establishing profile...  ✓',
-    '> System ready.',
-  ];
-
-  useEffect(() => {
-    if (phase !== 'reveal') return;
-    if (lineIndex >= terminalLines.length) return;
-    const t = setTimeout(() => setLineIndex(i => i + 1), 420);
-    return () => clearTimeout(t);
-  }, [phase, lineIndex, terminalLines.length]);
-
-  const nameChars = 'ANKIT TIWARI'.split('');
-
-  return (
-    <motion.div
-      initial={{ opacity: 1 }}
-      exit={{
-        opacity: 0,
-        scale: 1.08,
-        filter: 'blur(24px)',
-        transition: { duration: 1.2, ease: [0.76, 0, 0.24, 1] },
-      }}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#050709] overflow-hidden"
-    >
-      {/* ─── Ambient Background ─── */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(245,158,11,0.07),transparent)]" />
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-500/20 to-transparent" />
-        <div
-          className="absolute inset-0 opacity-[0.06]"
-          style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '36px 36px' }}
-        />
-        {/* Corner brackets */}
-        <div className="absolute top-8 left-8 w-8 h-8 border-l border-t border-white/10" />
-        <div className="absolute top-8 right-8 w-8 h-8 border-r border-t border-white/10" />
-        <div className="absolute bottom-8 left-8 w-8 h-8 border-l border-b border-white/10" />
-        <div className="absolute bottom-8 right-8 w-8 h-8 border-r border-b border-white/10" />
-        <div className="absolute top-8 left-1/2 -translate-x-1/2 text-[9px] font-mono text-white/10 tracking-[0.5em] uppercase">SYS · EXPLORER · V2</div>
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[9px] font-mono text-white/10 tracking-[0.5em] uppercase">EST · 2024 · INDIA</div>
-      </div>
-
-      <AnimatePresence mode="wait">
-        {phase === 'idle' ? (
-          /* ─── IDLE: Minimal pulse ─── */
-          <motion.div
-            key="idle"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 0.8, filter: 'blur(12px)', transition: { duration: 0.5 } }}
-            className="flex flex-col items-center gap-10"
-          >
-            <motion.button
-              onClick={() => setPhase('reveal')}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.92 }}
-              className="relative flex items-center justify-center w-28 h-28 group"
-              aria-label="Enter portfolio"
-            >
-              <motion.div
-                animate={{ scale: [1, 1.5, 1], opacity: [0.3, 0, 0.3] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute inset-0 rounded-full bg-amber-500/10"
-              />
-              <motion.div
-                animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0, 0.5] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                className="absolute inset-3 rounded-full bg-amber-500/15 border border-amber-500/20"
-              />
-              <div className="relative z-10 w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center group-hover:bg-amber-500/20 group-hover:border-amber-500/60 transition-all duration-500">
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.8)]" />
-              </div>
-            </motion.button>
-
-            <motion.div
-              className="flex flex-col items-center gap-3"
-              animate={{ opacity: [0.4, 1, 0.4] }}
-              transition={{ duration: 3, repeat: Infinity }}
-            >
-              <p className="text-[9px] font-mono uppercase tracking-[0.6em] text-amber-200/50">Tap to Initialize</p>
-              <div className="flex gap-1.5">
-                {[0,1,2].map(i => (
-                  <motion.div
-                    key={i}
-                    className="w-1 h-1 rounded-full bg-amber-500/40"
-                    animate={{ opacity: [0.2, 1, 0.2] }}
-                    transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
-                  />
-                ))}
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : (
-          /* ─── REVEAL: Full identity ─── */
-          <motion.div
-            key="reveal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="relative z-10 w-full max-w-4xl px-6 sm:px-10 flex flex-col items-center"
-          >
-            {/* Vertical line top */}
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 64, opacity: 1 }}
-              transition={{ duration: 0.8, ease: 'easeOut' }}
-              className="w-px bg-gradient-to-b from-transparent to-amber-500 mb-10"
-            />
-
-            {/* Role badge */}
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="mb-6 px-4 py-1.5 rounded-full border border-amber-500/20 bg-amber-500/5 backdrop-blur-sm"
-            >
-              <p className="text-[9px] font-mono uppercase tracking-[0.5em] text-amber-400">Software Engineer · Full Stack · AI</p>
-            </motion.div>
-
-            {/* Main name — staggered characters */}
-            <div className="flex flex-wrap justify-center gap-x-[0.06em] overflow-hidden mb-6">
-              {nameChars.map((char, i) => (
-                <motion.span
-                  key={i}
-                  initial={{ y: 80, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.7, delay: 0.4 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                  className={`font-heading font-bold uppercase leading-none select-none
-                    text-[10vw] sm:text-[7vw] md:text-[6vw] lg:text-[5rem]
-                    ${char === ' ' ? 'w-[0.3em]' : ''}
-                    ${i >= 6 ? 'text-amber-400' : 'text-white'}`}
-                >
-                  {char === ' ' ? '\u00A0' : char}
-                </motion.span>
-              ))}
-            </div>
-
-            {/* Divider */}
-            <motion.div
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.8, delay: 1.0 }}
-              className="w-full max-w-lg h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-10"
-            />
-
-            {/* Terminal block */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.1 }}
-              className="w-full max-w-md bg-white/[0.02] border border-white/5 rounded-xl p-5 mb-10 font-mono"
-            >
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-2.5 h-2.5 rounded-full bg-red-500/50" />
-                <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/50" />
-                <div className="w-2.5 h-2.5 rounded-full bg-green-500/50" />
-                <span className="ml-2 text-[9px] text-slate-600 uppercase tracking-widest">portfolio.sh</span>
-              </div>
-              <div className="space-y-1.5 min-h-[80px]">
-                {terminalLines.slice(0, lineIndex).map((line, i) => (
-                  <motion.p
-                    key={i}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    className={`text-[10px] leading-relaxed ${
-                      line.includes('✓') ? 'text-emerald-400/80' :
-                      line.includes('ready') ? 'text-amber-400' :
-                      'text-slate-500'
-                    }`}
-                  >
-                    {line}
-                  </motion.p>
-                ))}
-                {lineIndex < terminalLines.length && (
-                  <motion.span
-                    animate={{ opacity: [1, 0, 1] }}
-                    transition={{ duration: 0.8, repeat: Infinity }}
-                    className="inline-block w-2 h-3 bg-amber-400/70 align-middle"
-                  />
-                )}
-              </div>
-            </motion.div>
-
-            {/* CTA — only appears after terminal completes */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: lineIndex >= terminalLines.length ? 1 : 0, y: lineIndex >= terminalLines.length ? 0 : 12 }}
-              transition={{ duration: 0.6 }}
-              className="flex flex-col items-center gap-6"
-            >
-              <motion.button
-                whileHover={{ scale: 1.04, boxShadow: '0 0 40px rgba(245,158,11,0.2)' }}
-                whileTap={{ scale: 0.97 }}
-                onClick={onEnter}
-                className="group relative px-14 py-4 bg-amber-500 text-black font-bold text-[11px] uppercase tracking-[0.4em] rounded-full hover:bg-amber-400 transition-all duration-300 shadow-[0_8px_32px_rgba(245,158,11,0.25)]"
-              >
-                Enter Portfolio
-                <motion.span
-                  className="ml-3 inline-block"
-                  animate={{ x: [0, 4, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  →
-                </motion.span>
-              </motion.button>
-
-              {/* Social mini-links */}
-              <div className="flex items-center gap-6">
-                <a href="https://github.com/ankit-tiwari-dev" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[9px] uppercase tracking-[0.3em] text-slate-600 hover:text-white transition-colors">
-                  <Github size={12} /> GitHub
-                </a>
-                <div className="w-px h-3 bg-white/10" />
-                <a href="https://linkedin.com/in/ankit-tiwari-dev" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[9px] uppercase tracking-[0.3em] text-slate-600 hover:text-white transition-colors">
-                  <Linkedin size={12} /> LinkedIn
-                </a>
-                <div className="w-px h-3 bg-white/10" />
-                <a href="mailto:oliver827691@gmail.com" className="flex items-center gap-2 text-[9px] uppercase tracking-[0.3em] text-slate-600 hover:text-white transition-colors">
-                  <Mail size={12} /> Contact
-                </a>
-              </div>
-            </motion.div>
-
-            {/* Vertical line bottom */}
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 48, opacity: 1 }}
-              transition={{ duration: 0.8, delay: 1.2 }}
-              className="w-px bg-gradient-to-t from-transparent to-amber-500/40 mt-10"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 function CustomCursor({ isHovering }: { isHovering: boolean }) {
   const cursorX = useMotionValue(-100);
   const cursorY = useMotionValue(-100);
@@ -1540,6 +1293,9 @@ function CustomCursor({ isHovering }: { isHovering: boolean }) {
 }
 
 const thumbnailMap: Record<string, string> = {
+  'proctord_dashboard': proctordDashboard,
+  'proctord_sessions': proctordSessions,
+
   'careerpath_ai_thumbnail': cpDash,
   'cp_dash': cpDash,
   'cp_profile_dark': cpProfileDark,
@@ -2071,9 +1827,10 @@ function InteractiveTerminal() {
     },
     'cat skills.json': () => {
       setHistory(prev => [...prev, { type: 'out', content: JSON.stringify({
-        role: "Full Stack Engineer",
-        focus: "AI + Scalable Systems",
-        status: "building_production_apps",
+        role: "Backend Engineer Intern",
+        company: "TestDino",
+        focus: "Microservices + Test Automation + Dev Tools",
+        status: "shipping_to_production",
         location: "India"
       }, null, 2) }]);
     },
@@ -2160,7 +1917,6 @@ function InteractiveTerminal() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             className="flex-1 bg-transparent border-none outline-none text-white p-0 m-0"
-            autoFocus
             spellCheck={false}
           />
         </form>
