@@ -21,6 +21,7 @@ export type ProjectRecord = {
   links: {
     github?: string;
     live?: string;
+    liveLabel?: string;
   };
   flow: string[];
   deep_specs?: {
@@ -122,6 +123,7 @@ export const portfolioData = {
       links: {
         github: 'https://github.com/ankit-tiwari-dev/proctord-cli',
         live: 'https://ankit-tiwari-dev.github.io/proctord-cli/',
+        liveLabel: 'Docs',
       },
       flow: ['Agent tool call', 'proctord hook', 'Policy engine', 'Audit trail + dashboard'],
       thumbnail: 'proctord_dashboard',
@@ -198,7 +200,7 @@ export const portfolioData = {
       },
       isRestricted: true,
       flow: ['Transaction input', 'Validation and auth', 'Analytics engine', 'User decisions'],
-      thumbnail: 'ss_inflow',
+      thumbnail: 'ss_budgeting',
       images: ['ss_inflow', 'ss_budgeting', 'ss_targets', 'ss_analytics', 'ss_transactions', 'ss_targets_dark'],
       category: ['FinTech', 'Full Stack', 'Backend'],
       featured: true,

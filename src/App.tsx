@@ -7,6 +7,7 @@ import {
 } from 'framer-motion';
 import { 
   ArrowRight, 
+  Check,
   Bot, 
   BrainCircuit, 
   ChevronLeft, 
@@ -15,7 +16,6 @@ import {
   Download, 
   ExternalLink, 
   Github, 
-  Globe, 
   Layers, 
   Layout, 
   Linkedin, 
@@ -146,7 +146,12 @@ const getAskPanelContent = (suggestion: (typeof askSuggestions)[number]): AskPan
 
 function App() {
   const [selectedProject, setSelectedProject] = useState<ProjectRecord | null>(null);
-  const filteredProjects = portfolioData.projects;
+  // Proctord leads as the flagship. The portfolio's own card is left out of the grid:
+  // its screenshot would only show an older version of this page.
+  const flagshipProject = portfolioData.projects.find((p) => p.id === 'proctord');
+  const otherProjects = portfolioData.projects.filter(
+    (p) => p.id !== 'proctord' && p.id !== 'system-explorer',
+  );
 
   const [askPanelOpen, setAskPanelOpen] = useState(false);
   const [askPanelContent, setAskPanelContent] = useState<AskPanelState>(
@@ -464,26 +469,25 @@ function App() {
         </section>
 
         <section id="projects" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 md:px-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
-            <SectionIntro
-              eyebrow="My Work"
-              title="Featured Projects"
-              body="A collection of full-stack applications focusing on AI integration, finance, and system reliability."
-            />
-          </div>
-          
-          {/* Projects Content Area */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <AnimatePresence mode='popLayout'>
-              {filteredProjects.map((project, index) => (
-                <ProjectShowcaseCard 
-                  key={project.id} 
-                  project={project} 
-                  index={index} 
-                  onClick={() => setSelectedProject(project)}
-                />
-              ))}
-            </AnimatePresence>
+          <SectionIntro
+            eyebrow="My Work"
+            title="Featured Projects"
+            body="What I am building now, and the full-stack products that got me here."
+          />
+
+          {flagshipProject && (
+            <FlagshipProjectCard project={flagshipProject} onOpen={() => setSelectedProject(flagshipProject)} />
+          )}
+
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {otherProjects.map((project, index) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                index={index}
+                onOpen={() => setSelectedProject(project)}
+              />
+            ))}
           </div>
         </section>
 
@@ -1405,89 +1409,150 @@ function ProjectCarousel({
 
 
 
-function ProjectShowcaseCard({ project, index, onClick }: { project: ProjectRecord; index: number; onClick: () => void }) {
-  const images = project.images && project.images.length > 0 
-    ? project.images 
-    : [project.thumbnail || 'careerpath_ai_thumbnail'];
-    
+function ScreenFrame({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{ delay: index * 0.05 }}
-      whileHover={{ y: -5 }}
-      onClick={onClick}
-      className="group relative overflow-hidden rounded-xl border border-white/5 bg-white/[0.02] hover:border-amber-500/30 transition-all duration-500 cursor-pointer"
-    >
-      <ProjectCarousel 
-        images={images} 
-        title={project.title} 
-        className="aspect-[16/10]" 
-      />
+    <div className={`overflow-hidden rounded-xl border border-white/10 bg-[#0b0d12] shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${className}`}>
+      <div className="flex h-7 items-center gap-1.5 border-b border-white/5 bg-white/[0.03] px-3">
+        <span className="h-2 w-2 rounded-full bg-white/15" />
+        <span className="h-2 w-2 rounded-full bg-white/15" />
+        <span className="h-2 w-2 rounded-full bg-white/15" />
+      </div>
+      <img src={src} alt={alt} loading="lazy" className="aspect-[16/10] w-full object-cover object-top" />
+    </div>
+  );
+}
 
-      
-      <div className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            {project.featured && (
-              <span className="px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[7px] uppercase tracking-widest font-bold rounded">Featured</span>
-            )}
-            <div className="flex gap-1.5">
-              {project.category.slice(0, 2).map(c => (
-                <span key={c} className="text-[8px] uppercase tracking-widest text-slate-500 font-bold">{c}</span>
-              ))}
-            </div>
-          </div>
+function ProjectLinks({ project, onOpen }: { project: ProjectRecord; onOpen: () => void }) {
+  const links = project.links as ProjectRecord['links'];
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-black transition-colors hover:bg-amber-400"
+      >
+        Case study <ArrowRight size={14} />
+      </button>
+      {links.github && (
+        <a
+          href={links.github}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-white/30 hover:text-white"
+        >
+          <Github size={14} /> Code
+        </a>
+      )}
+      {links.live && (
+        <a
+          href={links.live}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-white/30 hover:text-white"
+        >
+          <ExternalLink size={14} /> {links.liveLabel ?? 'Demo'}
+        </a>
+      )}
+    </div>
+  );
+}
+
+function StackChips({ stack, limit }: { stack: readonly string[]; limit?: number }) {
+  const shown = limit ? stack.slice(0, limit) : stack;
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {shown.map((item) => (
+        <li key={item} className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[11px] text-slate-300">
+          {item}
+        </li>
+      ))}
+      {limit && stack.length > limit && (
+        <li className="px-1 py-1 font-mono text-[11px] text-slate-500">+{stack.length - limit}</li>
+      )}
+    </ul>
+  );
+}
+
+function FlagshipProjectCard({ project, onOpen }: { project: ProjectRecord; onOpen: () => void }) {
+  const image = thumbnailMap[project.thumbnail ?? ''] ?? careerPathThumbnail;
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-80px' }}
+      transition={{ duration: 0.6 }}
+      className="mt-12 grid grid-cols-1 gap-8 overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.07] via-white/[0.02] to-transparent p-5 sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-12 lg:p-10"
+    >
+      <button type="button" onClick={onOpen} className="group block text-left" aria-label={`Open the ${project.title} case study`}>
+        <ScreenFrame
+          src={image}
+          alt={`${project.title} dashboard`}
+          className="transition-transform duration-500 group-hover:-translate-y-1"
+        />
+      </button>
+
+      <div className="flex flex-col gap-6">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-500">
+            Currently building · {project.status}
+          </p>
+          <h3 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">{project.title}</h3>
+          <p className="mt-2 text-base text-slate-300">{project.strapline}</p>
         </div>
-        
-        <h3 className="text-xl font-bold text-white mb-2 tracking-tight group-hover:text-amber-400 transition-colors">{project.title}</h3>
-        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-6">{project.summary}</p>
-        
-        <div className="flex flex-wrap gap-1.5 mb-6">
-          {project.stack.slice(0, 3).map(s => (
-            <span key={s} className="text-[8px] text-slate-400 border border-white/5 bg-white/[0.03] px-2 py-0.5 rounded lowercase font-mono">
-              {s}
-            </span>
+
+        <p className="text-sm leading-7 text-slate-400">{project.summary}</p>
+
+        <ul className="space-y-2.5">
+          {project.highlights.map((item) => (
+            <li key={item} className="flex gap-3 text-sm text-slate-300">
+              <Check size={16} className="mt-0.5 shrink-0 text-amber-500" />
+              <span>{item}</span>
+            </li>
           ))}
-          {project.category.includes('AI/ML') && (
-            <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-500/10 border border-purple-500/20 text-purple-400 text-[7px] uppercase tracking-widest font-bold rounded">
-              <BrainCircuit size={8} /> AI Powered
-            </span>
-          )}
-          {project.category.includes('Full Stack') && (
-            <span className="flex items-center gap-1 px-2 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[7px] uppercase tracking-widest font-bold rounded">
-              <Zap size={8} /> Full Stack
-            </span>
-          )}
-          {(project.id === 'safespend' || project.id === 'medicine-resale') && (
-            <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[7px] uppercase tracking-widest font-bold rounded">
-              <Lock size={8} /> Secure
-            </span>
-          )}
+        </ul>
+
+        <StackChips stack={project.stack} />
+        <ProjectLinks project={project} onOpen={onOpen} />
+      </div>
+    </motion.article>
+  );
+}
+
+function ProjectCard({ project, index, onOpen }: { project: ProjectRecord; index: number; onOpen: () => void }) {
+  const image = thumbnailMap[project.thumbnail ?? ''] ?? careerPathThumbnail;
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.5, delay: index * 0.08 }}
+      className="group flex flex-col rounded-2xl border border-white/5 bg-white/[0.02] p-4 transition-colors duration-300 hover:border-white/15 sm:p-5"
+    >
+      <button type="button" onClick={onOpen} className="block text-left" aria-label={`Open the ${project.title} case study`}>
+        <ScreenFrame
+          src={image}
+          alt={`${project.title} screenshot`}
+          className="transition-transform duration-500 group-hover:-translate-y-1"
+        />
+      </button>
+
+      <div className="flex flex-1 flex-col px-1 pt-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+          {project.category.slice(0, 2).join(' · ')} · {project.year}
+        </p>
+        <h3 className="mt-2 text-xl font-bold tracking-tight text-white">{project.title}</h3>
+        <p className="mt-1 text-sm text-amber-500/80">{project.strapline}</p>
+        <p className="mt-3 text-sm leading-6 text-slate-400">{project.summary}</p>
+
+        <div className="mt-5">
+          <StackChips stack={project.stack} limit={4} />
         </div>
-        
-        <div className="flex items-center justify-between pt-4 border-t border-white/5">
-          <div className="flex items-center gap-3">
-            <button className="text-[9px] uppercase tracking-widest font-bold text-amber-500 hover:text-amber-400 transition-colors">Case Study</button>
-            <div className="h-1 w-1 rounded-full bg-white/10" />
-            <a href={project.links.github} target="_blank" onClick={(e) => e.stopPropagation()} className="text-[9px] uppercase tracking-widest font-bold text-slate-600 hover:text-white transition-colors flex items-center gap-1.5">
-              <Github size={10} /> Repo
-            </a>
-            {project.links.live && (
-              <>
-                <div className="h-1 w-1 rounded-full bg-white/10" />
-                <a href={project.links.live} target="_blank" onClick={(e) => e.stopPropagation()} className="text-[9px] uppercase tracking-widest font-bold text-slate-600 hover:text-white transition-colors flex items-center gap-1.5">
-                  <Globe size={10} /> Live
-                </a>
-              </>
-            )}
-          </div>
-          <ArrowRight size={14} className="text-slate-800 group-hover:text-amber-500 transition-all duration-500 group-hover:translate-x-1" />
+
+        <div className="mt-auto pt-6">
+          <ProjectLinks project={project} onOpen={onOpen} />
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }
 
