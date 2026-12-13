@@ -73,16 +73,16 @@ export type ContactRecord = {
 export const portfolioData = {
   identity: {
     name: 'Ankit Tiwari',
-    role: 'Full Stack Developer',
-    focus: 'Full-Stack Development & AI Integration',
-    location: 'India',
-    availability: 'Available for Software Engineering Roles',
+    role: 'Backend Engineer Intern @ TestDino',
+    focus: 'Backend Services, Test Automation & Developer Tools',
+    location: 'Surat, India',
+    availability: 'Backend Engineer Intern at TestDino',
     summary:
-      'I build reliable, high-performance web applications with a focus on clean architecture and smart features. My goal is to transform complex problems into user-friendly digital products.',
+      'Backend Engineer Intern at TestDino since August 2026, working on its TypeScript microservices, Playwright end-to-end tests and CI/CD. Outside work I build Proctord, an open-source supervisor that checks every tool call an AI coding agent makes before it runs.',
   },
   stats: [
+    { label: 'Merged PRs at TestDino', value: '100+' },
     { label: 'REST APIs Built', value: '60+' },
-    { label: 'Technical Skills', value: '25+' },
     { label: 'Achievements', value: '05+' },
   ],
   commandCenter: {
@@ -97,6 +97,38 @@ export const portfolioData = {
     ],
   },
   projects: [
+    {
+      id: 'proctord',
+      title: 'Proctord',
+      strapline: 'Guardrails & Audit Log for AI Coding Agents',
+      summary: 'An open-source local supervisor that checks every tool call an AI coding agent makes before it runs, and records all of them.',
+      description:
+        'Proctord hooks into Claude Code, OpenAI Codex and OpenCode. Before the agent runs a tool, the hook asks Proctord, which allows it, denies it with a reason the agent can read, asks the human, or allows it with an instruction. A companion dashboard shows sessions, tool calls and blocked actions live.',
+      impact: 'Blocks secret reads and risky commands (rm -rf outside the project, force pushes, cat .env) while keeping a full, local audit trail.',
+      status: 'Live on npm',
+      year: '2026',
+      stack: ['TypeScript', 'Node.js', 'SQLite', 'React 19', 'Recharts', 'Playwright', 'GitHub Actions'],
+      features: [
+        'Policy engine with allow / deny / ask verdicts',
+        'Per-project daemon over named pipe / Unix socket',
+        'SQLite audit trail with secrets redacted',
+        'Session context and handoffs between agent sessions',
+      ],
+      highlights: [
+        'Works with three agents through one rule set.',
+        'Runs 100% locally: nothing is sent anywhere.',
+        'Published on npm (v0.4.0) with docs, CI and a live dashboard.',
+      ],
+      links: {
+        github: 'https://github.com/ankit-tiwari-dev/proctord-cli',
+        live: 'https://ankit-tiwari-dev.github.io/proctord-cli/',
+      },
+      flow: ['Agent tool call', 'proctord hook', 'Policy engine', 'Audit trail + dashboard'],
+      thumbnail: 'proctord_dashboard',
+      images: ['proctord_dashboard', 'proctord_sessions'],
+      category: ['Developer Tools', 'Open Source', 'Backend'],
+      featured: true,
+    },
     {
       id: 'careerpath-ai',
       title: 'CareerPath AI',
@@ -694,9 +726,24 @@ export const portfolioData = {
       description: 'Won the BMU Design Thinking challenge by architecting a sustainable campus system, signaling a pivot toward product-first engineering.'
     },
     {
-      year: '2025+',
+      year: '2025',
       title: 'Engineering Scale',
       description: 'Architected high-concurrency systems using BullMQ and Redis for asynchronous job scheduling.'
+    },
+    {
+      year: 'Apr 2026',
+      title: 'BCA Graduate',
+      description: 'Completed the Bachelor of Computer Applications at BMCCA.'
+    },
+    {
+      year: 'Aug 2026',
+      title: 'Backend Engineer Intern, TestDino',
+      description: 'Joined TestDino in Surat. Shipping features and fixes across its microservices (Kafka/Redpanda, Postgres, MongoDB), report emails and Slack integrations, Playwright e2e automation and staging CI/CD.'
+    },
+    {
+      year: 'Dec 2026',
+      title: 'Proctord v0.4',
+      description: 'Released Proctord, an open-source (MIT) supervisor for Claude Code, Codex and OpenCode, on npm with a live dashboard.'
     }
   ],
   hireReasons: [
@@ -725,7 +772,7 @@ export const portfolioData = {
     { label: 'Email', value: 'ankit827691@gmail.com', href: 'mailto:ankit827691@gmail.com' },
   ],
   careerKnowledge: {
-    bio: "I am a Full Stack Developer with a strong focus on building reliable backend systems and integrating smart AI features. My background in computer applications and algorithmic problem-solving helps me build applications that are not only functional but also highly efficient. I enjoy turning complex requirements into simple, elegant digital products.",
+    bio: "I am a Backend Engineer Intern at TestDino, where I work on microservices, Playwright test automation and CI/CD. Before that I built full-stack MERN products, and I still enjoy integrating smart AI features. My background in computer applications and algorithmic problem-solving helps me build applications that are not only functional but also highly efficient. I enjoy turning complex requirements into simple, elegant digital products.",
     mission: "My mission is to build applications that use AI and smart logic to solve real-world problems and improve human efficiency.",
     strengths: "I excel at bridging the gap between design and engineering, ensuring that a product looks great and works perfectly under the hood.",
     deadlines: "I am committed to high-quality delivery within set timelines, focusing on the most critical features first.",

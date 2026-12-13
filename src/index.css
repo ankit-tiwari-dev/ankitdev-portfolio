@@ -258,18 +258,6 @@
     @apply rounded-lg border border-white/[0.03] bg-black px-2.5 py-3 sm:px-4 sm:py-4;
   }
 
-  .welcome-screen-shell {
-    @apply flex min-h-screen w-full max-w-6xl flex-col items-start justify-center px-5 sm:px-10 lg:px-16;
-  }
-
-  .welcome-line {
-    @apply mt-10 h-px w-full max-w-[180px] origin-left bg-gradient-to-r from-amber-200/80 to-transparent;
-  }
-
-  .welcome-enter {
-    @apply mt-8 text-sm text-stone-400 transition hover:text-white;
-  }
-
   .profile-frame {
     @apply overflow-hidden rounded-xl border border-stone-700 bg-[#1c1712] shadow-[0_14px_34px_rgba(0,0,0,0.28)] sm:rounded-2xl;
     aspect-ratio: 4 / 5;
