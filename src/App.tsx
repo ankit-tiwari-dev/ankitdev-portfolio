@@ -60,12 +60,6 @@ import medInventory from './assets/med_inventory.png';
 import medAdmin from './assets/med_admin.png';
 import portfolioHero from './assets/portfolio_hero.png';
 
-// Email Scheduler Real Assets
-import emailDash from './assets/email_dash.png';
-import emailHistory from './assets/email_history.png';
-import emailLogs from './assets/email_logs.png';
-import emailView from './assets/email_view.png';
-import emailSummary from './assets/email_summary.png';
 import proctordDashboard from './assets/proctord_dashboard.png';
 import proctordSessions from './assets/proctord_sessions.png';
 
@@ -1318,12 +1312,6 @@ const thumbnailMap: Record<string, string> = {
   'med_payment': medPayment,
   'med_inventory': medInventory,
   'med_admin': medAdmin,
-  'email_scheduler_thumbnail': emailDash,
-  'email_dash': emailDash,
-  'email_history': emailHistory,
-  'email_logs': emailLogs,
-  'email_view': emailView,
-  'email_summary': emailSummary,
   'system_explorer_thumbnail': portfolioHero
 };
 

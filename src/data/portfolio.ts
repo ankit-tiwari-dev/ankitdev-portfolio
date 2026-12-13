@@ -81,7 +81,7 @@ export const portfolioData = {
       'Backend Engineer Intern at TestDino since August 2026, working on its TypeScript microservices, Playwright end-to-end tests and CI/CD. Outside work I build Proctord, an open-source supervisor that checks every tool call an AI coding agent makes before it runs.',
   },
   stats: [
-    { label: 'Merged PRs at TestDino', value: '100+' },
+    { label: 'Merged PRs at TestDino', value: '50+' },
     { label: 'REST APIs Built', value: '60+' },
     { label: 'Achievements', value: '05+' },
   ],
@@ -254,45 +254,6 @@ export const portfolioData = {
       },
     },
     {
-      id: 'email-job-scheduler',
-      title: 'Bulk Email Scheduler',
-      strapline: 'High-Performance Email Delivery System',
-      summary: 'A reliable backend system for scheduling and sending bulk emails with rate control and error handling.',
-      description:
-        'A backend-focused project designed for job durability, featuring a queue-based architecture to handle high-volume email delivery safely.',
-      impact: 'Ensures reliable email delivery through professional queuing and error management.',
-      status: 'Live',
-      year: '2025',
-      stack: ['Next.js 14', 'TypeScript', 'BullMQ', 'Redis', 'PostgreSQL', 'Prisma'],
-      features: [
-        'Producer-worker job architecture',
-        'Persistent queue state',
-        'Rate limiting and throttling',
-        'Realtime job monitoring',
-      ],
-      highlights: [
-        'Built for resilience rather than only feature completion.',
-        'Used infrastructure choices that support scale and recoverability.',
-        'Made backend status observable for operators.',
-      ],
-      links: {
-        github: 'https://github.com/ankit-tiwari-dev/Email-Job-Scheduler',
-        live: 'https://email-job-scheduler-chi.vercel.app/',
-      },
-      thumbnail: 'email_dash',
-      images: ['email_dash', 'email_history', 'email_logs', 'email_view', 'email_summary'],
-      flow: ['Job creation', 'Queue persistence', 'Worker processing', 'Delivery tracking'],
-      category: ['Backend', 'Infrastructure'],
-      deep_specs: {
-        architecture: 'Worker-pool architecture using BullMQ and Redis for high-reliability job scheduling.',
-        tech_rationale: 'BullMQ was chosen for its robust retry logic and delayed job capabilities, essential for transactional emails.',
-        challenges_solved: [
-          'Implemented rate-limiting to comply with SMTP provider constraints.',
-          'Built a Dead Letter Queue handler to manage failed delivery attempts gracefully.',
-        ],
-      },
-    },
-    {
       id: 'system-explorer',
       title: 'Modern Portfolio',
       strapline: 'Interactive & High-Performance Developer Portfolio',
@@ -336,7 +297,7 @@ export const portfolioData = {
       name: 'Next.js',
       category: 'Interface',
       related: ['react', 'typescript', 'postgres'],
-      usedIn: ['email-job-scheduler'],
+      usedIn: [],
       note: 'Used when frontend and server capabilities need tighter integration.',
     },
     {
@@ -360,7 +321,7 @@ export const portfolioData = {
       name: 'Node.js',
       category: 'Platform',
       related: ['express', 'bullmq', 'redis'],
-      usedIn: ['careerpath-ai', 'safespend', 'medicine-resale', 'email-job-scheduler'],
+      usedIn: ['careerpath-ai', 'safespend', 'medicine-resale'],
       note: 'Core runtime across backend and workflow systems.',
     },
     {
@@ -384,7 +345,7 @@ export const portfolioData = {
       name: 'PostgreSQL',
       category: 'Data',
       related: ['prisma', 'bullmq', 'typescript'],
-      usedIn: ['email-job-scheduler'],
+      usedIn: [],
       note: 'Structured persistence for queue-backed workloads.',
     },
     {
@@ -392,7 +353,7 @@ export const portfolioData = {
       name: 'Prisma',
       category: 'Data',
       related: ['postgres', 'typescript'],
-      usedIn: ['email-job-scheduler'],
+      usedIn: [],
       note: 'Typed access layer for operational data models.',
     },
     {
@@ -528,7 +489,7 @@ export const portfolioData = {
       name: 'Docker',
       category: 'Delivery',
       related: ['node', 'gcp'],
-      usedIn: ['email-job-scheduler'],
+      usedIn: [],
       note: 'Containerization for consistent deployment environments.',
     },
     {
@@ -544,7 +505,7 @@ export const portfolioData = {
       name: 'MySQL',
       category: 'Data',
       related: ['prisma', 'postgres'],
-      usedIn: ['email-job-scheduler'],
+      usedIn: [],
       note: 'Relational database design and query optimization.',
     },
   ] satisfies SkillRecord[],

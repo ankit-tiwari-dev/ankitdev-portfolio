@@ -25,7 +25,6 @@
 | **CareerPath AI** | React, Node.js, Groq Llama, MongoDB | AI/ML · Full Stack |
 | **SafeSpend** | React, Express, MongoDB, Razorpay | FinTech · Full Stack |
 | **MedAIMart** | React, Groq Vision, Tesseract.js, Razorpay | HealthTech · AI/ML |
-| **Email Job Scheduler** | BullMQ, Redis, Node.js, React | Backend · Infrastructure |
 | **System Explorer Portfolio** | React, Framer Motion, TypeScript, Vite | Full Stack · Frontend |
 
 ---
