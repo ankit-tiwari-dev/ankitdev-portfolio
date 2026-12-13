@@ -7,7 +7,9 @@ import {
 } from 'framer-motion';
 import { 
   ArrowRight, 
-  Check,
+  ShieldCheck,
+  Terminal,
+  Wallet,
   Bot, 
   BrainCircuit, 
   ChevronLeft, 
@@ -1409,19 +1411,6 @@ function ProjectCarousel({
 
 
 
-function ScreenFrame({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
-  return (
-    <div className={`overflow-hidden rounded-xl border border-white/10 bg-[#0b0d12] shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${className}`}>
-      <div className="flex h-7 items-center gap-1.5 border-b border-white/5 bg-white/[0.03] px-3">
-        <span className="h-2 w-2 rounded-full bg-white/15" />
-        <span className="h-2 w-2 rounded-full bg-white/15" />
-        <span className="h-2 w-2 rounded-full bg-white/15" />
-      </div>
-      <img src={src} alt={alt} loading="lazy" className="aspect-[16/10] w-full object-cover object-top" />
-    </div>
-  );
-}
-
 function ProjectLinks({ project, onOpen }: { project: ProjectRecord; onOpen: () => void }) {
   const links = project.links as ProjectRecord['links'];
   return (
@@ -1473,84 +1462,172 @@ function StackChips({ stack, limit }: { stack: readonly string[]; limit?: number
   );
 }
 
+const PROJECT_ICONS: Record<string, typeof Map> = {
+  proctord: Terminal,
+  'careerpath-ai': Map,
+  safespend: Wallet,
+  'medicine-resale': ShieldCheck,
+};
+
+// Real Proctord verdicts and rule ids, from the proctord-cli rules reference.
+const PROCTORD_DEMO = [
+  { cmd: 'git status', verdict: 'allow', rule: null },
+  { cmd: 'cat .env', verdict: 'deny', rule: 'RULE-BLOCK-SECRET-READS' },
+  { cmd: 'rm -rf ../shared', verdict: 'deny', rule: 'RULE-BLOCK-DESTRUCTIVE-SHELL' },
+  { cmd: 'git push --force origin main', verdict: 'deny', rule: 'RULE-BLOCK-DESTRUCTIVE-SHELL' },
+  { cmd: 'npm install left-pad', verdict: 'ask', rule: 'RULE-ASK-ADD-DEPENDENCY' },
+] as const;
+
+const VERDICT_STYLES = {
+  allow: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+  deny: 'border-red-500/30 bg-red-500/10 text-red-400',
+  ask: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+} as const;
+
+function ProctordTerminal() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#07090d] font-mono text-[12px] shadow-[0_24px_60px_rgba(0,0,0,0.5)] sm:text-[13px]">
+      <div className="flex items-center justify-between border-b border-white/5 bg-white/[0.03] px-4 py-2.5">
+        <div className="flex gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+        </div>
+        <span className="text-[10px] uppercase tracking-[0.2em] text-slate-500">agent tool calls</span>
+        <span className="flex items-center gap-1.5 text-[10px] text-emerald-400">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> live
+        </span>
+      </div>
+      <ul className="divide-y divide-white/[0.04]">
+        {PROCTORD_DEMO.map((row, i) => (
+          <motion.li
+            key={row.cmd}
+            initial={{ opacity: 0, x: -12 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.35, delay: 0.25 + i * 0.35 }}
+            className="flex items-start justify-between gap-3 px-4 py-3"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-slate-200">
+                <span className="text-slate-600">$ </span>
+                {row.cmd}
+              </p>
+              {row.rule && <p className="mt-1 truncate text-[10px] text-slate-500 sm:text-[11px]">{row.rule}</p>}
+            </div>
+            <span className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${VERDICT_STYLES[row.verdict]}`}>
+              {row.verdict}
+            </span>
+          </motion.li>
+        ))}
+      </ul>
+      <div className="flex items-center justify-between border-t border-white/5 bg-white/[0.02] px-4 py-2.5 text-[10px] text-slate-500 sm:text-[11px]">
+        <span>5 calls · 1 allowed · 3 denied · 1 asked</span>
+        <span className="hidden sm:inline">audit.db</span>
+      </div>
+    </div>
+  );
+}
+
 function FlagshipProjectCard({ project, onOpen }: { project: ProjectRecord; onOpen: () => void }) {
-  const image = thumbnailMap[project.thumbnail ?? ''] ?? careerPathThumbnail;
+  const facts = [
+    { value: '34', label: 'built-in rules' },
+    { value: '3', label: 'agents supported' },
+    { value: '100%', label: 'local' },
+  ];
   return (
     <motion.article
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.6 }}
-      className="mt-12 grid grid-cols-1 gap-8 overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.07] via-white/[0.02] to-transparent p-5 sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-12 lg:p-10"
+      className="relative mt-12 overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.08] via-white/[0.02] to-transparent p-5 sm:p-8 lg:p-10"
     >
-      <button type="button" onClick={onOpen} className="group block text-left" aria-label={`Open the ${project.title} case study`}>
-        <ScreenFrame
-          src={image}
-          alt={`${project.title} dashboard`}
-          className="transition-transform duration-500 group-hover:-translate-y-1"
-        />
-      </button>
+      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-amber-500/10 blur-[100px]" />
+      <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-14">
+        <div className="flex flex-col gap-6">
+          <div>
+            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-amber-500">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
+              Currently building · {project.status}
+            </p>
+            <h3 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">{project.title}</h3>
+            <p className="mt-3 text-lg text-slate-300">{project.strapline}</p>
+          </div>
 
-      <div className="flex flex-col gap-6">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-500">
-            Currently building · {project.status}
-          </p>
-          <h3 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">{project.title}</h3>
-          <p className="mt-2 text-base text-slate-300">{project.strapline}</p>
+          <p className="text-sm leading-7 text-slate-400">{project.description}</p>
+
+          <dl className="grid grid-cols-3 gap-3">
+            {facts.map((fact) => (
+              <div key={fact.label} className="rounded-xl border border-white/5 bg-black/30 px-3 py-3">
+                <dt className="sr-only">{fact.label}</dt>
+                <dd>
+                  <span className="block text-2xl font-bold text-white">{fact.value}</span>
+                  <span className="mt-1 block text-[10px] uppercase tracking-[0.15em] text-slate-500">{fact.label}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <StackChips stack={project.stack} />
+          <ProjectLinks project={project} onOpen={onOpen} />
         </div>
 
-        <p className="text-sm leading-7 text-slate-400">{project.summary}</p>
-
-        <ul className="space-y-2.5">
-          {project.highlights.map((item) => (
-            <li key={item} className="flex gap-3 text-sm text-slate-300">
-              <Check size={16} className="mt-0.5 shrink-0 text-amber-500" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-
-        <StackChips stack={project.stack} />
-        <ProjectLinks project={project} onOpen={onOpen} />
+        <ProctordTerminal />
       </div>
     </motion.article>
   );
 }
 
 function ProjectCard({ project, index, onOpen }: { project: ProjectRecord; index: number; onOpen: () => void }) {
-  const image = thumbnailMap[project.thumbnail ?? ''] ?? careerPathThumbnail;
+  const Icon = PROJECT_ICONS[project.id] ?? Code;
   return (
     <motion.article
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5, delay: index * 0.08 }}
-      className="group flex flex-col rounded-2xl border border-white/5 bg-white/[0.02] p-4 transition-colors duration-300 hover:border-white/15 sm:p-5"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-white/[0.02] p-6 transition-colors duration-300 hover:border-amber-500/25 sm:p-7"
     >
-      <button type="button" onClick={onOpen} className="block text-left" aria-label={`Open the ${project.title} case study`}>
-        <ScreenFrame
-          src={image}
-          alt={`${project.title} screenshot`}
-          className="transition-transform duration-500 group-hover:-translate-y-1"
-        />
-      </button>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-500/0 to-transparent transition-colors duration-500 group-hover:via-amber-500/60" />
 
-      <div className="flex flex-1 flex-col px-1 pt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-          {project.category.slice(0, 2).join(' · ')} · {project.year}
-        </p>
-        <h3 className="mt-2 text-xl font-bold tracking-tight text-white">{project.title}</h3>
-        <p className="mt-1 text-sm text-amber-500/80">{project.strapline}</p>
-        <p className="mt-3 text-sm leading-6 text-slate-400">{project.summary}</p>
-
-        <div className="mt-5">
-          <StackChips stack={project.stack} limit={4} />
+      <div className="flex items-start justify-between">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-500">
+          <Icon size={20} />
         </div>
+        <span className="font-mono text-xs text-slate-600">{String(index + 2).padStart(2, '0')}</span>
+      </div>
 
-        <div className="mt-auto pt-6">
-          <ProjectLinks project={project} onOpen={onOpen} />
-        </div>
+      <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+        {project.category.slice(0, 2).join(' · ')} · {project.year}
+      </p>
+      <h3 className="mt-2 text-xl font-bold tracking-tight text-white">{project.title}</h3>
+      <p className="mt-1 text-sm text-amber-500/80">{project.strapline}</p>
+      <p className="mt-3 text-sm leading-6 text-slate-400">{project.summary}</p>
+
+      <div className="mt-6">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">How it works</p>
+        <ol className="mt-3 space-y-0">
+          {project.flow.map((step, i) => (
+            <li key={step} className="relative flex items-center gap-3 pb-3 last:pb-0">
+              {i < project.flow.length - 1 && (
+                <span className="absolute left-[9px] top-5 h-[calc(100%-12px)] w-px bg-white/10" />
+              )}
+              <span className="relative z-10 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0b0d12] font-mono text-[9px] text-slate-400 transition-colors group-hover:border-amber-500/40 group-hover:text-amber-400">
+                {i + 1}
+              </span>
+              <span className="text-[13px] text-slate-300">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="mt-6">
+        <StackChips stack={project.stack} limit={4} />
+      </div>
+
+      <div className="mt-auto pt-6">
+        <ProjectLinks project={project} onOpen={onOpen} />
       </div>
     </motion.article>
   );
