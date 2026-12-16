@@ -6,17 +6,16 @@ My portfolio, built as a short film you play by scrolling.
 
 ## What happens on the page
 
-1. **Countdown.** A 3-2-1 film leader, then the title. Click, scroll or press a key to skip it.
-2. **Title.** My name, a one-line pitch, and a "now showing" screen that loops a preview of each project. Scrolling pushes the camera into that screen.
-3. **TestDino.** A report travels Schedule → Kafka → Report worker → Email and Slack; a retried duplicate is skipped.
-4. **Proctord.** Commands type out in a terminal; each blocked one flashes red.
-5. **Medicine Resale Platform.** Screenshots fan out in 3D.
-6. **Double feature.** CareerPath AI and SafeSpend slide past sideways, each with screenshots, what I built, its stack and links.
-7. **The story so far.** A timeline from starting my BCA to Proctord 0.4; the line draws as you scroll.
-8. **Honours.** Gold laurel wreaths draw themselves for each competition win and the Dean's List, followed by three featured certificates; the other 7 open under "and 7 more".
-9. **Credits.** Skills, education and awards roll as end credits, then contact links.
+1. **Title.** The page opens straight on my name, a one-line pitch, and a "now showing" screen that loops a preview of each project. Scrolling pushes the camera into that screen. There is no countdown or welcome screen.
+2. **TestDino.** A representative architecture diagram: a report travels Schedule → Kafka → Report worker → Email and Slack; a retried duplicate is skipped. No product UI or customer data is shown.
+3. **Proctord.** An architecture diagram (agent → hook → policy engine → allow/deny → audit log) beside a terminal where commands type out and each blocked one flashes red.
+4. **Medicine Resale Platform.** The listing-to-payout steps as a strip, then screenshots fan out in 3D.
+5. **Double feature.** CareerPath AI and SafeSpend slide past sideways, each with screenshots, what I built, its stack and links.
+6. **The story so far.** A timeline from starting my BCA to Proctord 0.4; the line draws as you scroll.
+7. **Honours.** Gold laurel wreaths draw themselves for each competition win and the Dean's List, followed by three featured certificates; the other 7 open under "and 7 more".
+8. **Credits.** Skills, education and awards roll as end credits, then contact links.
 
-Each scene holds in place while you scroll, with subtitles that tell the story. After each of the three main scenes come its full notes: key numbers, what I built, how it works step by step, the stack, links and screenshots. The top bar links to Work, Double feature, Story and Contact. Visitors who turn on reduced motion get a static page with the same content.
+Every project scene shows its own text up front: a summary, the key numbers and a list of highlights. The diagrams and terminal animations play as you scroll past, but nothing is hidden behind the animation. After each of the three main scenes come its full notes: key numbers, what I built, how it works step by step, the stack, links and screenshots. The top bar links to Work, Double feature, Story and Contact. Visitors who turn on reduced motion get a static page with the same content.
 
 ## Stack
 

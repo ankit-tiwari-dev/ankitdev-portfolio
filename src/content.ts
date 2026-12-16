@@ -16,12 +16,19 @@ export const trailerTitles = [
   'Medicine Resale Platform, payments and ledger',
 ] as const;
 
-/** Subtitle lines: plain text with **bold** spans. */
+/** Each scene: a title, a short summary, the key numbers, the points to keep, and (for one) its steps. */
 export const scenes = {
   testdino: {
     slate: 'TestDino, Aug 2026 to now',
     title: 'Reports that arrive once',
-    subtitles: [
+    summary:
+      "I led Custom Reports v2, the scheduled reporting service, across seven of TestDino's services. A team's schedule produces a PDF report and delivers it by email and Slack, and a retry never sends it twice. The diagram below is the shape of that system, drawn from my own work.",
+    facts: [
+      { value: '80+', label: 'merged PRs' },
+      { value: '8', label: 'production services' },
+      { value: '135+', label: 'QA cases automated' },
+    ],
+    highlights: [
       'I led **Custom Reports v2** across 7 services: scheduled PDF reports, by email and Slack.',
       'Rendering runs on **worker threads** with back-pressure, so the APIs stay responsive.',
       'When delivery retries, the duplicate is skipped. **Every report arrives once.**',
@@ -31,7 +38,14 @@ export const scenes = {
   proctord: {
     slate: 'Open source, MIT',
     title: 'Proctord',
-    subtitles: [
+    summary:
+      'An open-source guardrail layer for AI coding agents, published on npm. Every tool call is checked before it runs; a destructive one is denied with a reason the agent can read.',
+    facts: [
+      { value: '3', label: 'coding agents supported' },
+      { value: '90%+', label: 'coverage, enforced in CI' },
+      { value: '0.4', label: 'released on npm' },
+    ],
+    highlights: [
       '**Proctord** checks every action Claude Code, Codex and OpenCode take, before it runs.',
       'Destructive commands are **blocked**, with a reason the agent can read.',
       'If its daemon is down, the hook applies every rule itself. **Protection never stops.**',
@@ -45,7 +59,22 @@ export const scenes = {
   medicine: {
     slate: 'Full backend',
     title: 'Medicine Resale Platform',
-    subtitles: [
+    summary:
+      'The backend and storefront for a marketplace of unused medicine, with buyer, seller, rider and admin roles. Listings are checked before they go live, payments are verified by signature, and every payout lands in a wallet ledger.',
+    facts: [
+      { value: '4', label: 'user roles' },
+      { value: 'HMAC', label: 'signed payments' },
+      { value: 'OCR', label: 'listing checks' },
+    ],
+    steps: [
+      'A seller uploads photos of the medicine',
+      'OCR and a vision model check the listing',
+      'An admin approves it',
+      'A rider collects it with proof',
+      'A buyer pays through Razorpay',
+      "The seller's wallet is credited",
+    ],
+    highlights: [
       'A verified marketplace for unused medicine: **buyers, sellers, riders and admins**.',
       'Razorpay payments verified by **HMAC signature**, written with orders in MongoDB transactions.',
       'A **wallet ledger** with withdrawals, plus dispute and KYC workflows.',

@@ -145,15 +145,35 @@ function Notes({ id, data, gallery }: { id: string; data: CaseNotes; gallery?: {
   );
 }
 
-function Subtitles({ lines }: { lines: string[] }) {
+/** The scene's key points, always on screen: readable without scrolling through an animation. */
+function Highlights({ lines }: { lines: string[] }) {
   return (
-    <ul className="subs">
+    <ul className="highlights">
       {lines.map((l) => (
         <li key={l}>
           <Rich text={l} />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Slate, title, a short summary and the numbers, so every scene says what it is before the visual. */
+function SceneHead({ id, data }: { id: string; data: { slate: string; title: string; summary: string; facts: { value: string; label: string }[] } }) {
+  return (
+    <div className="scene-head">
+      <p className="slate">{data.slate}</p>
+      <h2 id={id}>{data.title}</h2>
+      <p className="scene-summary">{data.summary}</p>
+      <ul className="scene-facts">
+        {data.facts.map((f) => (
+          <li key={f.label}>
+            <b>{f.value}</b>
+            <span>{f.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -181,21 +201,6 @@ export default function App() {
 
   return (
     <div ref={root}>
-      {/* Film leader: a 3-2-1 countdown, shown only when motion is allowed */}
-      <div className="leader" id="leader" aria-hidden="true">
-        <svg viewBox="0 0 400 400">
-          <circle cx="200" cy="200" r="190" fill="none" strokeWidth="3" />
-          <circle cx="200" cy="200" r="150" fill="none" strokeWidth="3" />
-          <line x1="0" y1="200" x2="400" y2="200" strokeWidth="2" />
-          <line x1="200" y1="0" x2="200" y2="400" strokeWidth="2" />
-          <path id="sweep" d="" />
-          <text id="count" className="num" x="200" y="265" textAnchor="middle">
-            3
-          </text>
-        </svg>
-        <p className="skip">Click or scroll to skip</p>
-      </div>
-      <div className="flash" id="flash" />
       <div className="lb top" aria-hidden="true" />
       <nav className="topnav" aria-label="Sections">
         <a className="brand" href="#hero">
@@ -291,66 +296,121 @@ export default function App() {
 
       <main>
         <section className="scene" id="s-testdino" aria-labelledby="h-td">
-          <div>
-            <p className="slate">{testdino.slate}</p>
-            <h2 id="h-td">{testdino.title}</h2>
-          </div>
+          <SceneHead id="h-td" data={testdino} />
           <div className="stage">
-            <svg
-              className="pipe"
-              viewBox="0 0 1000 420"
-              role="img"
-              aria-label="A scheduled report flows from Cron through Kafka to a report worker, which renders the PDF on worker threads and delivers it by email and Slack. A retried duplicate is skipped."
-            >
-              <path className="wire" d="M210 215 H300" />
-              <path className="wire" d="M460 215 H550" />
-              <path className="wire" d="M730 215 C790 215 790 140 840 140" />
-              <path className="wire" d="M730 215 C790 215 790 320 840 320" />
-              <g className="node">
-                <rect x="60" y="180" width="150" height="70" rx="8" />
-                <text x="135" y="212" textAnchor="middle">Schedule</text>
-                <text className="sub" x="135" y="236" textAnchor="middle">cron, per team</text>
-              </g>
-              <g className="node" id="n-kafka">
-                <rect x="300" y="180" width="160" height="70" rx="8" />
-                <text x="380" y="212" textAnchor="middle">Kafka</text>
-                <text className="sub" x="380" y="236" textAnchor="middle">consumed once</text>
-              </g>
-              <g className="node">
-                <rect x="550" y="165" width="180" height="100" rx="8" />
-                <text x="640" y="197" textAnchor="middle">Report worker</text>
-                {[215, 229, 243].map((y) => (
-                  <Fragment key={y}>
-                    <rect className="thread" x="575" y={y} width="130" height="7" rx="3" />
-                    <rect className="thread-fill" x="575" y={y} width="0" height="7" rx="3" />
-                  </Fragment>
-                ))}
-              </g>
-              <g className="node">
-                <rect x="840" y="110" width="120" height="60" rx="8" />
-                <text x="900" y="147" textAnchor="middle">Email</text>
-              </g>
-              <g className="node">
-                <rect x="840" y="290" width="120" height="60" rx="8" />
-                <text x="900" y="327" textAnchor="middle">Slack</text>
-              </g>
-              <circle className="packet" id="pk" cx="135" cy="215" r="9" />
-              <circle className="packet" id="pk2" cx="640" cy="215" r="9" />
-              <circle className="dup" id="dup" cx="640" cy="215" r="9" />
-              <text className="stamp" id="stamp" x="900" y="92" textAnchor="middle">duplicate skipped</text>
-            </svg>
+            <figure className="diagram">
+              <svg
+                className="pipe"
+                viewBox="0 0 1000 420"
+                role="img"
+                aria-label="A scheduled report flows from Cron through Kafka to a report worker, which renders the PDF on worker threads and delivers it by email and Slack. A retried duplicate is skipped."
+              >
+                <path className="wire" d="M210 215 H300" />
+                <path className="wire" d="M460 215 H550" />
+                <path className="wire" d="M730 215 C790 215 790 140 840 140" />
+                <path className="wire" d="M730 215 C790 215 790 320 840 320" />
+                <text className="edge" x="255" y="198" textAnchor="middle">event</text>
+                <text className="edge" x="505" y="198" textAnchor="middle">consume</text>
+                <text className="edge" x="800" y="118" textAnchor="middle">deliver</text>
+                <text className="edge" x="800" y="338" textAnchor="middle">deliver</text>
+                <g className="node">
+                  <rect x="60" y="180" width="150" height="70" rx="8" />
+                  <text x="135" y="212" textAnchor="middle">Schedule</text>
+                  <text className="sub" x="135" y="236" textAnchor="middle">cron, per team</text>
+                </g>
+                <g className="node" id="n-kafka">
+                  <rect x="300" y="180" width="160" height="70" rx="8" />
+                  <text x="380" y="212" textAnchor="middle">Kafka</text>
+                  <text className="sub" x="380" y="236" textAnchor="middle">one event per report</text>
+                </g>
+                <g className="node">
+                  <rect x="550" y="165" width="180" height="100" rx="8" />
+                  <text x="640" y="197" textAnchor="middle">Report worker</text>
+                  {[215, 229, 243].map((y) => (
+                    <Fragment key={y}>
+                      <rect className="thread" x="575" y={y} width="130" height="7" rx="3" />
+                      <rect className="thread-fill" x="575" y={y} width="0" height="7" rx="3" />
+                    </Fragment>
+                  ))}
+                </g>
+                <text className="note" x="640" y="300" textAnchor="middle">PDF on worker threads, back-pressure</text>
+                <g className="node">
+                  <rect x="840" y="110" width="120" height="60" rx="8" />
+                  <text x="900" y="147" textAnchor="middle">Email</text>
+                </g>
+                <g className="node">
+                  <rect x="840" y="290" width="120" height="60" rx="8" />
+                  <text x="900" y="327" textAnchor="middle">Slack</text>
+                </g>
+                <text className="note" x="640" y="380" textAnchor="middle">each report carries one dedupe key, so a retry is skipped</text>
+                <circle className="packet" id="pk" cx="135" cy="215" r="9" />
+                <circle className="packet" id="pk2" cx="640" cy="215" r="9" />
+                <circle className="dup" id="dup" cx="640" cy="215" r="9" />
+                <text className="stamp" id="stamp" x="900" y="92" textAnchor="middle">duplicate skipped</text>
+              </svg>
+              <figcaption className="diagram-caption">
+                Representative architecture of Custom Reports v2, drawn from my own work. No product UI or customer data is shown.
+              </figcaption>
+            </figure>
           </div>
-          <Subtitles lines={testdino.subtitles} />
+          <Highlights lines={testdino.highlights} />
         </section>
         <Notes id="n-testdino" data={notes.testdino} />
 
         <section className="scene" id="s-proctord" aria-labelledby="h-pd">
           <div className="redflash" id="redflash" />
-          <div>
-            <p className="slate">{proctord.slate}</p>
-            <h2 id="h-pd">{proctord.title}</h2>
-          </div>
-          <div className="stage">
+          <SceneHead id="h-pd" data={proctord} />
+          <div className="stage stage-split">
+            <figure className="diagram">
+              <svg
+                className="pipe flow"
+                viewBox="0 0 560 456"
+                role="img"
+                aria-label="A tool call from an AI coding agent reaches the proctord hook, then the policy engine. It is allowed with exit code 0 or denied with exit code 2 and a reason, and every call is written to the audit log."
+              >
+                <g className="node">
+                  <rect x="170" y="8" width="220" height="58" rx="8" />
+                  <text x="280" y="33" textAnchor="middle">AI coding agent</text>
+                  <text className="sub" x="280" y="52" textAnchor="middle">Claude Code, Codex, OpenCode</text>
+                </g>
+                <path className="wire" d="M280 66 V90" />
+                <text className="edge" x="292" y="84">tool call</text>
+                <g className="node">
+                  <rect x="170" y="92" width="220" height="58" rx="8" />
+                  <text x="280" y="117" textAnchor="middle">proctord hook</text>
+                  <text className="sub" x="280" y="136" textAnchor="middle">checks it before it runs</text>
+                </g>
+                <path className="wire" d="M280 150 V174" />
+                <g className="node">
+                  <rect x="150" y="176" width="260" height="66" rx="8" />
+                  <text x="280" y="203" textAnchor="middle">Policy engine</text>
+                  <text className="sub" x="280" y="223" textAnchor="middle">the daemon, or the hook on its own</text>
+                </g>
+                <path className="wire" d="M240 242 C200 260 170 262 140 280" />
+                <path className="wire" d="M320 242 C360 260 390 262 420 280" />
+                <g className="node allow">
+                  <rect x="30" y="282" width="210" height="58" rx="8" />
+                  <text x="135" y="307" textAnchor="middle">allow</text>
+                  <text className="sub" x="135" y="326" textAnchor="middle">exit 0, the call runs</text>
+                </g>
+                <g className="node deny">
+                  <rect x="320" y="282" width="210" height="58" rx="8" />
+                  <text x="425" y="307" textAnchor="middle">deny</text>
+                  <text className="sub" x="425" y="326" textAnchor="middle">exit 2, with a reason</text>
+                </g>
+                <path className="wire" d="M135 340 C135 356 200 360 240 378" />
+                <path className="wire" d="M425 340 C425 356 360 360 320 378" />
+                <g className="node">
+                  <rect x="140" y="380" width="280" height="58" rx="8" />
+                  <text x="280" y="405" textAnchor="middle">Audit log</text>
+                  <text className="sub" x="280" y="424" textAnchor="middle">SQLite, secrets redacted</text>
+                </g>
+                <text className="note" x="280" y="452" textAnchor="middle">the same log streams to the live dashboard over WebSockets</text>
+              </svg>
+              <figcaption className="diagram-caption">
+                How a tool call is checked. If the daemon is down, the hook applies every rule itself.
+              </figcaption>
+            </figure>
             <div
               className="term"
               id="term"
@@ -375,7 +435,7 @@ export default function App() {
               ))}
             </div>
           </div>
-          <Subtitles lines={proctord.subtitles} />
+          <Highlights lines={proctord.highlights} />
           <Links links={proctord.links} />
         </section>
         <Notes
@@ -388,10 +448,15 @@ export default function App() {
         />
 
         <section className="scene" id="s-med" aria-labelledby="h-md">
-          <div>
-            <p className="slate">{medicine.slate}</p>
-            <h2 id="h-md">{medicine.title}</h2>
-          </div>
+          <SceneHead id="h-md" data={medicine} />
+          <ol className="steps" aria-label="From a seller's photos to a credited wallet">
+            {medicine.steps.map((s, i) => (
+              <li key={s}>
+                <span className="n">{String(i + 1).padStart(2, '0')}</span>
+                {s}
+              </li>
+            ))}
+          </ol>
           <div className="fan" id="fan">
             <figure>
               <img src={medLedger} alt="Seller wallet ledger" />
@@ -403,7 +468,7 @@ export default function App() {
               <img src={medOrders} alt="Order history" />
             </figure>
           </div>
-          <Subtitles lines={medicine.subtitles} />
+          <Highlights lines={medicine.highlights} />
           <Links links={medicine.links} />
         </section>
         <Notes

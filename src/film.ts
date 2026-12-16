@@ -9,28 +9,10 @@ const motionAllowed = () =>
   document.documentElement.classList.contains('motion') &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** A pie wedge from 12 o'clock covering p (0..1) of the leader circle. */
-function arc(p: number) {
-  if (p <= 0) return '';
-  const q = Math.min(p, 0.9999);
-  const a = q * Math.PI * 2, r = 190, cx = 200, cy = 200;
-  const x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
-  return `M${cx} ${cy} L${cx} ${cy - r} A${r} ${r} 0 ${q > 0.5 ? 1 : 0} 1 ${x} ${y} Z`;
-}
-
-/** Shows one subtitle line at a time at the given timeline positions. */
-function subtitles(tl: gsap.core.Timeline, selector: string, positions: number[]) {
-  const items = gsap.utils.toArray<HTMLElement>(selector);
-  items.forEach((li, i) => {
-    tl.to(li, { opacity: 1, y: 0, duration: 0.15 }, positions[i]);
-    if (i < items.length - 1) tl.to(li, { opacity: 0, duration: 0.1 }, positions[i + 1] - 0.1);
-  });
-}
-
 /**
- * Plays the page as a film: countdown leader, title reveal, a looping trailer,
- * then pinned, scroll-scrubbed scenes. Returns a cleanup that undoes everything.
- * With reduced motion the page stays static and fully readable.
+ * Plays the page as a film: title reveal, a looping trailer, then
+ * scroll-scrubbed scenes that stay in normal flow so their text is always readable.
+ * Returns a cleanup that undoes everything. With reduced motion the page is static.
  */
 export function runFilm(root: HTMLElement): () => void {
   if (!motionAllowed()) {
@@ -86,7 +68,7 @@ export function runFilm(root: HTMLElement): () => void {
       .fromTo('#timg', { scale: 1, xPercent: 0 }, { scale: 1.18, xPercent: -6, duration: 3.4, ease: 'none' })
       .to({}, { duration: 0.2 });
 
-    /* ---------- title reveal, played when the leader ends ---------- */
+    /* ---------- title reveal, played as the page opens (no welcome screen) ---------- */
     const intro = gsap
       .timeline({ paused: true, defaults: { ease: 'power3.out' } })
       .fromTo('.beam', { opacity: 0 }, {
@@ -99,36 +81,7 @@ export function runFilm(root: HTMLElement): () => void {
       .from(['#hero .logline', '#hero .actions'], { y: 24, opacity: 0, duration: 0.9, stagger: 0.1 }, 0.8)
       .from('.scroll-cue', { opacity: 0, duration: 0.6 }, 1.4)
       .from('.trailer', { opacity: 0, x: 60, rotationY: -12, duration: 1.3, onComplete: () => void trailer.play() }, 0.5);
-
-    /* ---------- film leader: 3, 2, 1 ---------- */
-    const leader = q('#leader');
-    const sweep = q<SVGPathElement>('#sweep');
-    const count = q<SVGTextElement>('#count');
-    const st = { p: 0 };
-    lenis.stop();
-    document.body.style.overflow = 'hidden';
-    const leaderTl = gsap.timeline();
-    [3, 2, 1].forEach((n) => {
-      leaderTl
-        .call(() => { count.textContent = String(n); })
-        .fromTo(st, { p: 0 }, { p: 1, duration: 0.7, ease: 'none', onUpdate: () => sweep.setAttribute('d', arc(st.p)) });
-    });
-    let ended = false;
-    const endLeader = () => {
-      if (ended) return;
-      ended = true;
-      leaderTl.kill();
-      gsap.to('#flash', { opacity: 0.9, duration: 0.06, yoyo: true, repeat: 1 });
-      gsap.to(leader, { autoAlpha: 0, duration: 0.35, delay: 0.08, onComplete: () => { leader.style.display = 'none'; } });
-      document.body.style.overflow = '';
-      lenis.start();
-      intro.play();
-    };
-    leaderTl.eventCallback('onComplete', endLeader);
-    on(leader, 'click', endLeader);
-    on(window, 'wheel', endLeader, { once: true, passive: true });
-    on(window, 'touchstart', endLeader, { once: true, passive: true });
-    on(window, 'keydown', endLeader, { once: true });
+    gsap.delayedCall(0.1, () => intro.play());
 
     /* ---------- push-in: the camera dollies into the trailer screen ---------- */
     gsap
@@ -159,12 +112,10 @@ export function runFilm(root: HTMLElement): () => void {
       opacity: 0, scale: 0.7, z: -200, stagger: 0.06, ease: 'power2.out',
       scrollTrigger: { trigger: '#s-med', start: 'top 85%', end: 'top 10%', scrub: 0.6 },
     });
-    gsap.set('.subs li', { y: 10 });
-
     /* ---------- TestDino: a report travels once ---------- */
     const td = gsap.timeline({
       defaults: { ease: 'power1.inOut' },
-      scrollTrigger: { trigger: '#s-testdino', start: 'top top', end: '+=300%', scrub: 0.6, pin: true },
+      scrollTrigger: { trigger: '#s-testdino .stage', start: 'top 72%', end: 'bottom 32%', scrub: 0.6 },
     });
     td.set('#pk', { opacity: 1 }, 0.4)
       .to('#pk', { attr: { cx: 380 }, duration: 0.4 }, 0.45)
@@ -183,11 +134,10 @@ export function runFilm(root: HTMLElement): () => void {
       .to('#dup', { x: 6, duration: 0.03, repeat: 5, yoyo: true }, 3.4)
       .to('#dup', { opacity: 0, attr: { r: 2 }, duration: 0.2 }, 3.6)
       .to({}, { duration: 0.9 }, 3.8);
-    subtitles(td, '#s-testdino .subs li', [0.02, 1.3, 2.9, 3.9]);
 
     /* ---------- Proctord: commands type out, blocks flash red ---------- */
     const pd = gsap.timeline({
-      scrollTrigger: { trigger: '#s-proctord', start: 'top top', end: '+=300%', scrub: 0.6, pin: true },
+      scrollTrigger: { trigger: '#s-proctord .stage', start: 'top 72%', end: 'bottom 28%', scrub: 0.6 },
     });
     const lines = gsap.utils.toArray<HTMLElement>('#term .line');
     gsap.set(lines, { clipPath: 'inset(0 100% 0 0)' });
@@ -207,13 +157,12 @@ export function runFilm(root: HTMLElement): () => void {
       t += 0.12;
     });
     pd.to({}, { duration: 0.6 }, t);
-    subtitles(pd, '#s-proctord .subs li', [0.02, 1.0, t - 0.7, t - 0.1]);
     pd.from('#s-proctord .links', { opacity: 0, duration: 0.2 }, t - 0.1);
 
     /* ---------- Medicine: screenshots fan out ---------- */
     const figs = gsap.utils.toArray<HTMLElement>('#fan figure');
     const md = gsap.timeline({
-      scrollTrigger: { trigger: '#s-med', start: 'top top', end: '+=220%', scrub: 0.6, pin: true },
+      scrollTrigger: { trigger: '#s-med .fan', start: 'top 78%', end: 'bottom 35%', scrub: 0.6 },
     });
     md.to(figs[0], { x: () => -innerWidth * 0.2, rotationY: 22, scale: 0.82, duration: 0.5 }, 0.6)
       .to(figs[2], { x: () => innerWidth * 0.2, rotationY: -22, scale: 0.82, duration: 0.5 }, 0.6)
@@ -222,7 +171,6 @@ export function runFilm(root: HTMLElement): () => void {
       .to(figs[0], { x: () => -innerWidth * 0.26, duration: 0.6 }, 1.2)
       .to(figs[2], { x: () => innerWidth * 0.26, duration: 0.6 }, 1.2)
       .to({}, { duration: 0.4 }, 1.8);
-    subtitles(md, '#s-med .subs li', [0.02, 0.7, 1.4]);
     md.from('#s-med .links', { opacity: 0, duration: 0.2 }, 1.7);
 
     /* ---------- credits roll; the letterbox opens for the end card ---------- */
@@ -371,7 +319,6 @@ export function runFilm(root: HTMLElement): () => void {
         const id = a.getAttribute('href');
         if (!id?.startsWith('#')) return;
         e.preventDefault();
-        endLeader();
         lenis.scrollTo(id === '#hero' ? 0 : id, { duration: 1.6 });
       });
     });
