@@ -1,34 +1,35 @@
 # Ankit Tiwari: portfolio
 
-My portfolio, built as a short film you play by scrolling.
+My portfolio as an engineering case-study page: a sticky identity rail on the left, numbered sections on the right.
 
 **Live:** [ankitdev-portfolio.vercel.app](https://ankitdev-portfolio.vercel.app)
 
-## What happens on the page
+## What is on the page
 
-1. **Title.** The page opens straight on my name, a one-line pitch, and a "now showing" screen that loops a preview of each project. Scrolling pushes the camera into that screen. There is no countdown or welcome screen.
-2. **TestDino.** A representative architecture diagram: a report travels Schedule → Kafka → Report worker → Email and Slack; a retried duplicate is skipped. No product UI or customer data is shown.
-3. **Proctord.** An architecture diagram (agent → hook → policy engine → allow/deny → audit log) beside a terminal where commands type out and each blocked one flashes red.
-4. **Medicine Resale Platform.** The listing-to-payout steps as a strip, then screenshots fan out in 3D.
-5. **Double feature.** CareerPath AI and SafeSpend slide past sideways, each with screenshots, what I built, its stack and links.
-6. **The story so far.** A timeline from starting my BCA to Proctord 0.4; the line draws as you scroll.
-7. **Honours.** Gold laurel wreaths draw themselves for each competition win and the Dean's List, followed by three featured certificates; the other 7 open under "and 7 more".
-8. **Credits.** Skills, education and awards roll as end credits, then contact links.
+1. **Identity rail.** Name, role, a one-line pitch, numbered section links that highlight the section you're reading, social links, résumé, and a light/dark theme toggle.
+2. **01 About.** A short intro, what I work on, and three numbers: 80+ merged PRs, 8 production services, 135+ QA cases automated.
+3. **02 Experience.** TestDino (Backend Engineer Intern, Aug 2026 to now), Proctord (creator, 2026), and my BCA (2023–2026), each with concrete points and the stack.
+4. **03 Selected work.** Three full case studies:
+   - **TestDino: Reports that arrive once.** What I built for Custom Reports v2, plus a labelled, representative architecture diagram. No product UI or customer data is shown.
+   - **Proctord.** What it blocks and how it works, a flow diagram, a terminal demo and a real dashboard screenshot.
+   - **Medicine Resale Platform.** Listing-to-payout steps and screenshots of checkout, wallet ledger, orders and the admin console.
+   - Then **Earlier projects**: CareerPath AI and SafeSpend, each with a screenshot and links.
+5. **04 Honours & certificates.** Competition wins, the Dean's List, and certificates with verify links.
+6. **05 Contact.** Email, GitHub, LinkedIn and résumé.
 
-Every project scene shows its own text up front: a summary, the key numbers and a list of highlights. The diagrams and terminal animations play as you scroll past, but nothing is hidden behind the animation. After each of the three main scenes come its full notes: key numbers, what I built, how it works step by step, the stack, links and screenshots. The top bar links to Work, Double feature, Story and Contact. Visitors who turn on reduced motion get a static page with the same content.
+The design follows patterns common to strong engineer portfolios (a sticky sidebar, numbered sections, text-first case studies with real screenshots and diagrams). Light and dark themes are switchable and the choice is remembered; the system preference is used on first visit. Visitors who turn on reduced motion get no transitions or smooth scrolling.
 
 ## Stack
 
-React 19, TypeScript and Vite. The animation is [GSAP](https://gsap.com) with ScrollTrigger, and smooth scrolling is [Lenis](https://lenis.darkroom.engineering). Type is Cormorant Garamond and DM Sans. It deploys to Vercel.
+React 19, TypeScript and Vite. Type is Inter and JetBrains Mono. No animation library. Deploys to Vercel.
 
 ## Where things live
 
 | File | What it holds |
 |---|---|
-| `src/content.ts` | Every word on the page: roles, subtitles, project notes, double feature, timeline, links, credits |
-| `src/App.tsx` | The markup for each scene |
-| `src/film.ts` | The animation: countdown, trailer, scroll scenes. Returns a cleanup that undoes it all |
-| `src/index.css` | Styles; palette and type are tokens at the top |
+| `src/content.ts` | Every word on the page: profile, about, experience, case studies, projects, honours, certificates |
+| `src/App.tsx` | Page markup, the two SVG diagrams, terminal demo, theme toggle and active-section tracking |
+| `src/index.css` | Styles; light and dark tokens are at the top |
 
 To change content, edit `src/content.ts` only.
 
