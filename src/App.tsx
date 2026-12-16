@@ -1,17 +1,26 @@
-import { Fragment, useLayoutEffect, useRef } from 'react';
-import { certificates, credits, laurels, features, nav, notes, profile, scenes, story, terminal, trailerTitles } from './content';
-import type { CaseNotes } from './content';
-import { runFilm } from './film';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  certificates,
+  credits,
+  features,
+  laurels,
+  notes,
+  profile,
+  scenes,
+  story,
+} from './content';
+import { initPortfolioMotion } from './motion';
+import { InteractiveConsole } from './components/InteractiveConsole';
+import { LaurelWreath } from './components/LaurelWreath';
+import { Lightbox, type LightboxState } from './components/Lightbox';
+
 import resumeUrl from './assets/Ankittiwari_Resume.pdf';
+import pdDashboard from './assets/proctord_dashboard.png';
+import pdSessions from './assets/proctord_sessions.png';
 import medPayment from './assets/med_payment.png';
 import medLedger from './assets/med_ledger.png';
 import medOrders from './assets/med_orders.png';
 import medAdmin from './assets/med_admin.png';
-import medInventory from './assets/med_inventory.png';
-import medUsers from './assets/med_users.png';
-import medCart from './assets/med_cart.png';
-import pdDashboard from './assets/proctord_dashboard.png';
-import pdSessions from './assets/proctord_sessions.png';
 import cpDashboard from './assets/CareerPathAI_Assets/UserDashboard.png';
 import cpRoadmap from './assets/CareerPathAI_Assets/UserRoadMap.png';
 import cpProfileDark from './assets/CareerPathAI_Assets/UserProfile_DarkTheme.png';
@@ -21,13 +30,31 @@ import ssBudgeting from './assets/ss_budgeting.png';
 import ssTargets from './assets/ss_targets.png';
 import ssTransactions from './assets/ss_transactions.png';
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
-const shots: Record<string, string> = {
-  cpDashboard, cpRoadmap, cpProfileDark, cpProfileLight, ssInflow, ssBudgeting, ssTargets, ssTransactions,
+const SHOTS: Record<string, { src: string; label: string }> = {
+  cpDashboard: { src: cpDashboard, label: 'Dashboard' },
+  cpRoadmap: { src: cpRoadmap, label: 'Roadmap' },
+  cpProfileDark: { src: cpProfileDark, label: 'Profile (Dark)' },
+  cpProfileLight: { src: cpProfileLight, label: 'Profile (Light)' },
+  ssInflow: { src: ssInflow, label: 'Inflow' },
+  ssBudgeting: { src: ssBudgeting, label: 'Budgeting' },
+  ssTargets: { src: ssTargets, label: 'Targets' },
+  ssTransactions: { src: ssTransactions, label: 'Ledger' },
 };
 
-/** Renders "plain **bold** plain" as text with <b> spans. */
+const CASE_GALLERIES: Record<'testdino' | 'proctord' | 'medicine', { src: string; alt: string }[]> = {
+  testdino: [],
+  proctord: [
+    { src: pdDashboard, alt: 'Proctord live audit dashboard' },
+    { src: pdSessions, alt: 'Proctord agent sessions monitor' },
+  ],
+  medicine: [
+    { src: medPayment, alt: 'Medicine Resale — Razorpay payment verification' },
+    { src: medLedger, alt: 'Medicine Resale — Seller wallet ledger' },
+    { src: medOrders, alt: 'Medicine Resale — Order lifecycle' },
+    { src: medAdmin, alt: 'Medicine Resale — Admin approval queue' },
+  ],
+};
+
 function Rich({ text }: { text: string }) {
   return (
     <>
@@ -44,556 +71,528 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-/** One laurel branch: a curved stem with leaves along it, mirrored for the other side. */
-const BRANCH = (() => {
-  const cx = 100, cy = 82, r = 64;
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const at = (d: number) => [cx + r * Math.cos(rad(d)), cy + r * Math.sin(rad(d))] as const;
-  const [x0, y0] = at(98), [x1, y1] = at(258);
-  const stem = `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-  const leaves: string[] = [];
-  for (let d = 108, i = 0; d <= 250; d += 14, i++) {
-    const [x, y] = at(d);
-    const tangent = d + 90; // pointing up the branch, toward its tip
-    const tilt = i % 2 ? 38 : -38;
-    const size = 1 - (d - 108) / 400; // leaves shrink toward the tip
-    leaves.push(`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(tangent + tilt).toFixed(0)}) scale(${size.toFixed(2)})`);
-  }
-  return { stem, leaves, berry: at(262) };
-})();
-
-function Wreath() {
-  const side = (mirror: boolean) => (
-    <g transform={mirror ? 'translate(200 0) scale(-1 1)' : undefined}>
-      <path className="stem" d={BRANCH.stem} pathLength={1} />
-      {BRANCH.leaves.map((t, i) => (
-        <path key={i} className="leaf" transform={t} d="M0 0 Q11 -6.5 23 0 Q11 6.5 0 0Z" />
-      ))}
-      <circle className="leaf" cx={BRANCH.berry[0]} cy={BRANCH.berry[1]} r={2.6} />
-    </g>
-  );
-  return (
-    <svg viewBox="0 0 200 165" aria-hidden="true">
-      {side(false)}
-      {side(true)}
-      <path className="stem" d="M86 152 Q100 144 114 152" pathLength={1} />
-    </svg>
-  );
-}
-
-function Seal() {
-  return (
-    <svg className="seal" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="21" pathLength={1} />
-      <circle cx="24" cy="24" r="16" pathLength={1} />
-      <path d="M17 24.5l4.5 4.5 9.5-10" pathLength={1} />
-    </svg>
-  );
-}
-
-/** The full story after a film scene: facts, what was built, how it works, stack, links, screenshots. */
-function Notes({ id, data, gallery }: { id: string; data: CaseNotes; gallery?: { src: string; alt: string }[] }) {
-  return (
-    <section className="notes" id={id} aria-label="Project details">
-      {data.facts && (
-        <dl className="facts">
-          {data.facts.map((f) => (
-            <div key={f.label}>
-              <dt>{f.value}</dt>
-              <dd>{f.label}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className="notes-grid">
-        <div>
-          <h3>What I built</h3>
-          <ul className="built">
-            {data.built.map((b) => (
-              <li key={b}>
-                <Rich text={b} />
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3>How it works</h3>
-          <ol className="flow">
-            {data.flow.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ol>
-          <h3>Built with</h3>
-          <ul className="chips">
-            {data.stack.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          {data.links.length > 0 && <Links links={data.links} />}
-        </div>
-      </div>
-      {gallery && (
-        <div className="gallery">
-          {gallery.map((g) => (
-            <figure key={g.src}>
-              <img src={g.src} alt={g.alt} loading="lazy" />
-            </figure>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Subtitles({ lines }: { lines: string[] }) {
-  return (
-    <ul className="subs">
-      {lines.map((l) => (
-        <li key={l}>
-          <Rich text={l} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Links({ links }: { links: { label: string; href: string }[] }) {
-  return (
-    <p className="links">
-      {links.map((l) => (
-        <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
-          {l.label}
-        </a>
-      ))}
-    </p>
-  );
-}
-
 export default function App() {
-  const root = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [lightbox, setLightbox] = useState<LightboxState>(null);
+  const [showAllCerts, setShowAllCerts] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [featureShotIndex, setFeatureShotIndex] = useState<Record<string, number>>({
+    'CareerPath AI': 0,
+    SafeSpend: 0,
+  });
 
   useLayoutEffect(() => {
-    if (!root.current) return;
-    return runFilm(root.current);
+    const root = rootRef.current;
+    if (!root) return;
+    return initPortfolioMotion(root);
   }, []);
 
-  const { testdino, proctord, medicine } = scenes;
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setToast(`Copied ${profile.email}`);
+    } catch {
+      setToast(profile.email);
+    }
+    window.setTimeout(() => setToast(null), 2600);
+  };
+
+  const stepLightbox = (delta: number) => {
+    setLightbox((prev) => {
+      if (!prev) return null;
+      const next = (prev.index + delta + prev.items.length) % prev.items.length;
+      return { ...prev, index: next };
+    });
+  };
+
+  const caseStudies: Array<{
+    key: 'testdino' | 'proctord' | 'medicine';
+    index: string;
+    slate: string;
+    title: string;
+    tagline: string;
+  }> = [
+    {
+      key: 'testdino',
+      index: '01 / Production Systems',
+      slate: scenes.testdino.slate,
+      title: scenes.testdino.title,
+      tagline: 'Led Custom Reports v2 across 7 services — scheduled PDF rendering on worker threads with idempotent email & Slack delivery.',
+    },
+    {
+      key: 'proctord',
+      index: '02 / Open Source Security',
+      slate: scenes.proctord.slate,
+      title: scenes.proctord.title,
+      tagline: 'Pre-execution guardrails for Claude Code, Codex, and OpenCode with a fail-safe hook, SQLite audit log, and WebSocket dashboard.',
+    },
+    {
+      key: 'medicine',
+      index: '03 / Full-Stack Architecture',
+      slate: scenes.medicine.slate,
+      title: scenes.medicine.title,
+      tagline: 'Verified 4-role marketplace with OCR/vision listing checks, HMAC-verified Razorpay payments, and ACID wallet ledger.',
+    },
+  ];
+
+  const visibleCerts = showAllCerts ? certificates : certificates.filter((c) => c.featured);
 
   return (
-    <div ref={root}>
-      {/* Film leader: a 3-2-1 countdown, shown only when motion is allowed */}
-      <div className="leader" id="leader" aria-hidden="true">
-        <svg viewBox="0 0 400 400">
-          <circle cx="200" cy="200" r="190" fill="none" strokeWidth="3" />
-          <circle cx="200" cy="200" r="150" fill="none" strokeWidth="3" />
-          <line x1="0" y1="200" x2="400" y2="200" strokeWidth="2" />
-          <line x1="200" y1="0" x2="200" y2="400" strokeWidth="2" />
-          <path id="sweep" d="" />
-          <text id="count" className="num" x="200" y="265" textAnchor="middle">
-            3
-          </text>
-        </svg>
-        <p className="skip">Click or scroll to skip</p>
-      </div>
-      <div className="flash" id="flash" />
-      <div className="lb top" aria-hidden="true" />
-      <nav className="topnav" aria-label="Sections">
-        <a className="brand" href="#hero">
-          {profile.name.first} {profile.name.last}
-        </a>
-        <span>
-          {nav.map((n) => (
-            <a key={n.href} href={n.href}>
-              {n.label}
-            </a>
-          ))}
-        </span>
-      </nav>
-      <div className="lb bottom" aria-hidden="true" />
+    <div ref={rootRef}>
+      <div className="scroll-progress" data-scroll-progress aria-hidden="true" />
+      <div className="grain-overlay" aria-hidden="true" />
+      <div className="cursor-spotlight" aria-hidden="true" />
 
-      <header className="hero" id="hero">
-        <div className="beam" aria-hidden="true" />
-        <div className="hero-inner">
-          <div className="hero-copy">
-            <p className="presents">{profile.role}</p>
-            <h1 className="name">
-              <span className="first">{profile.name.first}</span>
-              <span className="last">{profile.name.last}</span>
-            </h1>
-            <p className="logline">
-              I build backend services in TypeScript and Go that <em>deliver every message exactly once</em>, and an
-              open-source tool that stops AI coding agents before they do damage.
-            </p>
-            <div className="actions">
-              <a className="btn primary" href={`mailto:${profile.email}`}>
-                Email me
-              </a>
-              <a className="btn ghost" href={resumeUrl} target="_blank" rel="noreferrer">
-                Open resume (PDF)
-              </a>
-            </div>
-          </div>
-
-          <figure className="trailer" aria-hidden="true">
-            <div className="screen">
-              <div className="shot">
-                <svg viewBox="0 0 400 170">
-                  <path className="w" d="M90 85 H125" />
-                  <path className="w" d="M195 85 H230" />
-                  <path className="w" d="M310 85 C325 85 325 42 340 42" />
-                  <path className="w" d="M310 85 C325 85 325 128 340 128" />
-                  {[
-                    [20, 65, 70, 40, 55, 90, 'Cron'],
-                    [125, 65, 70, 40, 160, 90, 'Kafka'],
-                    [230, 65, 80, 40, 270, 90, 'Worker'],
-                    [340, 27, 56, 30, 368, 47, 'Mail'],
-                    [340, 113, 56, 30, 368, 133, 'Slack'],
-                  ].map(([x, y, w, h, tx, ty, label]) => (
-                    <g className="n" key={label}>
-                      <rect x={x} y={y} width={w} height={h} rx="6" />
-                      <text x={tx} y={ty} textAnchor="middle">
-                        {label}
-                      </text>
-                    </g>
-                  ))}
-                  <circle className="pk" id="tpk" cx="55" cy="85" r="6" />
-                  <circle className="pk" id="tpk2" cx="270" cy="85" r="6" opacity="0" />
-                </svg>
-              </div>
-              <div className="shot">
-                <div className="flash-red" id="tflash" />
-                <div className="mini-term">
-                  <div className="tl">
-                    <span className="p">agent › </span>git status
-                  </div>
-                  <div className="tl ok">✓ allowed</div>
-                  <div className="tl">
-                    <span className="p">agent › </span>rm -rf ../shared
-                  </div>
-                  <div className="tl no tb">✕ blocked, recursive delete</div>
-                  <div className="tl">
-                    <span className="p">agent › </span>cat .env
-                  </div>
-                  <div className="tl no tb">✕ blocked, credential file</div>
-                </div>
-              </div>
-              <div className="shot img">
-                <img id="timg" src={medPayment} alt="" />
-              </div>
-            </div>
-            <figcaption className="now">
-              Now showing: <b id="nowtitle">{trailerTitles[0]}</b>
-            </figcaption>
-          </figure>
+      {/* Cinematic Preloader */}
+      <div className="preloader" data-preloader role="status" aria-label="Loading portfolio">
+        <div className="preloader__top">
+          <span>ANKIT TIWARI // PORTFOLIO</span>
+          <button type="button" className="preloader__skip" data-preloader-skip>
+            Skip Intro →
+          </button>
         </div>
-        <div className="scroll-cue">Scroll to play</div>
-      </header>
+        <div className="preloader__center">
+          <span className="preloader__kicker">Backend &amp; Systems Engineering</span>
+          <p className="preloader__title">
+            Systems built to <em>deliver once</em>.
+          </p>
+        </div>
+        <div className="preloader__bottom">
+          <div className="preloader__meta">
+            <span>INITIALIZING TELEMETRY</span>
+            <span data-preloader-pct>00%</span>
+          </div>
+          <div className="preloader__track">
+            <div className="preloader__bar" data-preloader-bar />
+          </div>
+        </div>
+      </div>
 
-      <main>
-        <section className="scene" id="s-testdino" aria-labelledby="h-td">
-          <div>
-            <p className="slate">{testdino.slate}</p>
-            <h2 id="h-td">{testdino.title}</h2>
+      {/* Floating Glassmorphic HUD Nav */}
+      <div className="hud-nav-wrap">
+        <nav className="hud-nav" aria-label="Primary navigation">
+          <a href="#top" className="hud-nav__brand">
+            <span className="hud-nav__dot" aria-hidden="true" />
+            <span>ANKIT.DEV</span>
+          </a>
+          <div className="hud-nav__links">
+            <a href="#work" className="hud-nav__link">Work</a>
+            <a href="#projects" className="hud-nav__link">Projects</a>
+            <a href="#story" className="hud-nav__link">Story</a>
+            <a href="#honours" className="hud-nav__link">Honours</a>
           </div>
-          <div className="stage">
-            <svg
-              className="pipe"
-              viewBox="0 0 1000 420"
-              role="img"
-              aria-label="A scheduled report flows from Cron through Kafka to a report worker, which renders the PDF on worker threads and delivers it by email and Slack. A retried duplicate is skipped."
-            >
-              <path className="wire" d="M210 215 H300" />
-              <path className="wire" d="M460 215 H550" />
-              <path className="wire" d="M730 215 C790 215 790 140 840 140" />
-              <path className="wire" d="M730 215 C790 215 790 320 840 320" />
-              <g className="node">
-                <rect x="60" y="180" width="150" height="70" rx="8" />
-                <text x="135" y="212" textAnchor="middle">Schedule</text>
-                <text className="sub" x="135" y="236" textAnchor="middle">cron, per team</text>
-              </g>
-              <g className="node" id="n-kafka">
-                <rect x="300" y="180" width="160" height="70" rx="8" />
-                <text x="380" y="212" textAnchor="middle">Kafka</text>
-                <text className="sub" x="380" y="236" textAnchor="middle">consumed once</text>
-              </g>
-              <g className="node">
-                <rect x="550" y="165" width="180" height="100" rx="8" />
-                <text x="640" y="197" textAnchor="middle">Report worker</text>
-                {[215, 229, 243].map((y) => (
-                  <Fragment key={y}>
-                    <rect className="thread" x="575" y={y} width="130" height="7" rx="3" />
-                    <rect className="thread-fill" x="575" y={y} width="0" height="7" rx="3" />
-                  </Fragment>
-                ))}
-              </g>
-              <g className="node">
-                <rect x="840" y="110" width="120" height="60" rx="8" />
-                <text x="900" y="147" textAnchor="middle">Email</text>
-              </g>
-              <g className="node">
-                <rect x="840" y="290" width="120" height="60" rx="8" />
-                <text x="900" y="327" textAnchor="middle">Slack</text>
-              </g>
-              <circle className="packet" id="pk" cx="135" cy="215" r="9" />
-              <circle className="packet" id="pk2" cx="640" cy="215" r="9" />
-              <circle className="dup" id="dup" cx="640" cy="215" r="9" />
-              <text className="stamp" id="stamp" x="900" y="92" textAnchor="middle">duplicate skipped</text>
-            </svg>
-          </div>
-          <Subtitles lines={testdino.subtitles} />
-        </section>
-        <Notes id="n-testdino" data={notes.testdino} />
+          <a href="#contact" className="hud-nav__cta">Contact</a>
+        </nav>
+      </div>
 
-        <section className="scene" id="s-proctord" aria-labelledby="h-pd">
-          <div className="redflash" id="redflash" />
-          <div>
-            <p className="slate">{proctord.slate}</p>
-            <h2 id="h-pd">{proctord.title}</h2>
-          </div>
-          <div className="stage">
-            <div
-              className="term"
-              id="term"
-              role="img"
-              aria-label="Proctord allows git status and blocks rm -rf, a force push to main and reading .env, each with exit code 2."
-            >
-              <div className="bar3">
-                <i />
-                <i />
-                <i />
+      <main id="top">
+        {/* Hero */}
+        <section className="hero" data-parallax-section>
+          <div className="hero__backdrop" data-parallax-layer data-speed="-0.18" />
+          <div className="hero__grid-bg" />
+
+          <div className="container hero__layout">
+            <div>
+              <div className="hero__badge" data-hero-stagger>
+                <span className="hud-nav__dot" aria-hidden="true" />
+                <strong>{profile.role}</strong>
               </div>
-              {terminal.map((row) => (
-                <Fragment key={row.cmd}>
-                  <div className="line">
-                    <span className="p">agent › </span>
-                    {row.cmd}
-                  </div>
-                  <div className={`line ${row.verdict}${row.verdict === 'no' ? ' blk' : ''}`}>
-                    {row.text} {row.why && <span className="why">{row.why}</span>}
-                  </div>
-                </Fragment>
+
+              <h1 className="hero__title" data-hero-stagger>
+                Backend systems that <em>arrive once</em>, and guardrails for AI agents.
+              </h1>
+
+              <p className="hero__lead" data-hero-stagger>
+                I’m Ankit Tiwari — a backend engineer working across TypeScript, Go, Kafka, and PostgreSQL.
+                I build idempotent pipelines, resilient microservices, and open-source developer tooling.
+              </p>
+
+              <div className="hero__actions" data-hero-stagger>
+                <a href="#work" className="btn btn--primary">
+                  Explore Selected Work ↓
+                </a>
+                <a href={resumeUrl} target="_blank" rel="noreferrer" className="btn btn--ghost">
+                  Resume (PDF) ↗
+                </a>
+              </div>
+
+              <div className="hero__socials" data-hero-stagger>
+                <a href={profile.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+                <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+                <a href={profile.leetcode} target="_blank" rel="noreferrer">LeetCode ↗</a>
+                <a href={profile.gfg} target="_blank" rel="noreferrer">GeeksforGeeks ↗</a>
+              </div>
+            </div>
+
+            <InteractiveConsole />
+          </div>
+        </section>
+
+        {/* Intro & Key Metrics */}
+        <section className="section intro-strip" data-story-section>
+          <div className="container">
+            <p className="intro-quote" data-split-reveal>
+              Every distributed system fails eventually. The craft is designing pipelines where retries are safe,
+              latencies stay predictable, and failures leave a clean trace.
+            </p>
+
+            <div className="metrics-grid">
+              <div className="metric-tile" data-reveal-item>
+                <div className="metric-tile__value">80+</div>
+                <div className="metric-tile__label">Merged PRs across 8 production services at TestDino</div>
+              </div>
+              <div className="metric-tile" data-reveal-item>
+                <div className="metric-tile__value">135+</div>
+                <div className="metric-tile__label">Manual QA scenarios automated in Playwright CI</div>
+              </div>
+              <div className="metric-tile" data-reveal-item>
+                <div className="metric-tile__value">90%+</div>
+                <div className="metric-tile__label">Line coverage enforced in CI on Proctord (npm 0.4)</div>
+              </div>
+              <div className="metric-tile" data-reveal-item>
+                <div className="metric-tile__value">8.09</div>
+                <div className="metric-tile__label">BCA GPA (2023–2026) with Dean’s List &amp; 3 podium finishes</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Flagship Case Studies — Sticky Card Stack */}
+        <section className="section" id="work">
+          <div className="container">
+            <div className="section-header" data-story-section>
+              <span className="eyebrow">Selected Engineering</span>
+              <h2 className="section-title" data-split-reveal>
+                Three systems, <em>built for production</em>.
+              </h2>
+              <p className="section-sub">
+                Scroll through each case study — from high-throughput report delivery to pre-execution AI agent guardrails.
+              </p>
+            </div>
+
+            <div className="stack-list" data-sticky-stack>
+              {caseStudies.map((cs) => {
+                const data = notes[cs.key];
+                const gallery = CASE_GALLERIES[cs.key];
+                return (
+                  <article key={cs.key} className="case-card" data-stack-card>
+                    <div className="case-card__top">
+                      <div>
+                        <div className="case-card__index">
+                          {cs.index} · {cs.slate}
+                        </div>
+                        <h3 className="case-card__title">{cs.title}</h3>
+                        <p className="case-card__tagline">{cs.tagline}</p>
+                      </div>
+                      {data.links.length > 0 && (
+                        <div className="case-card__links">
+                          {data.links.map((lk) => (
+                            <a key={lk.href} href={lk.href} target="_blank" rel="noreferrer" className="link-pill">
+                              {lk.label} ↗
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="case-card__body">
+                      <ul className="case-bullets">
+                        {data.built.map((item, idx) => (
+                          <li key={idx}>
+                            <Rich text={item} />
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="case-side">
+                        <div className="flow-box">
+                          <div className="flow-box__label">Execution Flow</div>
+                          <div className="flow-steps">
+                            {data.flow.map((step, idx) => (
+                              <div key={idx} className="flow-step">
+                                <span className="flow-step__num">{idx + 1}</span>
+                                <span>{step}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="stack-tags">
+                          {data.stack.map((tech) => (
+                            <span key={tech} className="stack-tag">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+
+                        {gallery.length > 0 && (
+                          <div className="case-gallery-strip">
+                            {gallery.map((img, idx) => (
+                              <button
+                                key={img.alt}
+                                type="button"
+                                className="thumb-btn"
+                                onClick={() => setLightbox({ items: gallery, index: idx })}
+                                aria-label={`Inspect ${img.alt}`}
+                              >
+                                <img src={img.src} alt={img.alt} loading="lazy" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Double Feature — Interactive Full-Stack Products */}
+        <section className="section" id="projects" data-story-section>
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Double Feature</span>
+              <h2 className="section-title" data-split-reveal>
+                Full-stack products, <em>end to end</em>.
+              </h2>
+              <p className="section-sub">
+                Switch screens below or click expand to inspect the UI architecture of CareerPath AI and SafeSpend.
+              </p>
+            </div>
+
+            <div className="features-grid">
+              {features.map((feat) => {
+                const activeIdx = featureShotIndex[feat.title] ?? 0;
+                const activeKey = feat.shots[activeIdx];
+                const activeShot = SHOTS[activeKey];
+                const allItems = feat.shots.map((k) => ({
+                  src: SHOTS[k].src,
+                  alt: `${feat.title} — ${SHOTS[k].label}`,
+                }));
+
+                return (
+                  <article key={feat.title} className="feature-card" data-reveal-item>
+                    <div className="feature-card__media">
+                      <img src={activeShot.src} alt={`${feat.title} — ${activeShot.label}`} loading="lazy" />
+                      <button
+                        type="button"
+                        className="feature-card__zoom"
+                        onClick={() => setLightbox({ items: allItems, index: activeIdx })}
+                      >
+                        Expand ⤢
+                      </button>
+                    </div>
+
+                    <div className="feature-card__thumbs" role="tablist" aria-label={`${feat.title} screens`}>
+                      {feat.shots.map((k, idx) => (
+                        <button
+                          key={k}
+                          type="button"
+                          role="tab"
+                          aria-selected={idx === activeIdx}
+                          className={`shot-pill ${idx === activeIdx ? 'is-active' : ''}`}
+                          onClick={() => setFeatureShotIndex((prev) => ({ ...prev, [feat.title]: idx }))}
+                        >
+                          {SHOTS[k].label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="feature-card__content">
+                      <div className="feature-card__head">
+                        <h3>{feat.title}</h3>
+                        <span className="feature-card__year">
+                          {feat.strap} · {feat.year}
+                        </span>
+                      </div>
+
+                      <p className="feature-card__summary">{feat.summary}</p>
+
+                      <ul className="case-bullets">
+                        {feat.built.map((b, i) => (
+                          <li key={i}>
+                            <Rich text={b} />
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="stack-tags">
+                        {feat.stack.map((tech) => (
+                          <span key={tech} className="stack-tag">{tech}</span>
+                        ))}
+                      </div>
+
+                      <div className="case-card__links">
+                        {feat.links.map((lk) => (
+                          <a key={lk.href} href={lk.href} target="_blank" rel="noreferrer" className="link-pill">
+                            {lk.label} ↗
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Timeline */}
+        <section className="section" id="story" data-story-section>
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Chronology</span>
+              <h2 className="section-title" data-split-reveal>
+                The story <em>so far</em>.
+              </h2>
+            </div>
+
+            <div className="timeline" data-timeline>
+              <div className="timeline__rail" aria-hidden="true">
+                <div className="timeline__fill" data-timeline-fill />
+              </div>
+              {story.map((item) => (
+                <div key={item.when + item.what} className="timeline__item" data-reveal-item>
+                  <div className="timeline__when">{item.when}</div>
+                  <div className="timeline__what">{item.what}</div>
+                  {item.detail && <div className="timeline__detail">{item.detail}</div>}
+                </div>
               ))}
             </div>
           </div>
-          <Subtitles lines={proctord.subtitles} />
-          <Links links={proctord.links} />
         </section>
-        <Notes
-          id="n-proctord"
-          data={notes.proctord}
-          gallery={[
-            { src: pdDashboard, alt: 'Proctord dashboard: tool calls, blocked calls, calls per hour and a live stream of every call' },
-            { src: pdSessions, alt: 'Proctord sessions view: each agent session with its tool calls' },
-          ]}
-        />
 
-        <section className="scene" id="s-med" aria-labelledby="h-md">
-          <div>
-            <p className="slate">{medicine.slate}</p>
-            <h2 id="h-md">{medicine.title}</h2>
-          </div>
-          <div className="fan" id="fan">
-            <figure>
-              <img src={medLedger} alt="Seller wallet ledger" />
-            </figure>
-            <figure>
-              <img src={medPayment} alt="Checkout with Razorpay payment options" />
-            </figure>
-            <figure>
-              <img src={medOrders} alt="Order history" />
-            </figure>
-          </div>
-          <Subtitles lines={medicine.subtitles} />
-          <Links links={medicine.links} />
-        </section>
-        <Notes
-          id="n-medicine"
-          data={notes.medicine}
-          gallery={[
-            { src: medAdmin, alt: 'Admin console for approving listings' },
-            { src: medInventory, alt: 'Seller inventory' },
-            { src: medUsers, alt: 'User and role management' },
-            { src: medCart, alt: 'Buyer cart' },
-          ]}
-        />
-
-        <section className="double" id="double" aria-labelledby="h-double">
-          <div className="double-track">
-            <div className="double-intro">
-              <p className="slate">Earlier full-stack work</p>
-              <h2 id="h-double">Double feature</h2>
-              <p>Two products I built end to end before TestDino: the frontend, the API, auth, payments and the database.</p>
+        {/* Honours & Verified Certificates */}
+        <section className="section" id="honours" data-story-section>
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Recognition</span>
+              <h2 className="section-title" data-split-reveal>
+                Honours &amp; <em>credentials</em>.
+              </h2>
             </div>
-            {features.map((f) => (
-              <article className="feature" key={f.title} aria-labelledby={`h-${slug(f.title)}`}>
-                <div className="reel">
-                  {f.shots.map((k, i) => (
-                    <img key={k} src={shots[k]} alt={i === 0 ? `${f.title} screenshot` : ''} loading="lazy" />
-                  ))}
-                </div>
-                <div className="feature-copy">
-                  <p className="slate">
-                    {f.strap}, {f.year}
-                  </p>
-                  <h3 id={`h-${slug(f.title)}`}>{f.title}</h3>
-                  <p className="summary">{f.summary}</p>
-                  <ul className="built">
-                    {f.built.map((b) => (
-                      <li key={b}>
-                        <Rich text={b} />
-                      </li>
-                    ))}
-                  </ul>
-                  <ul className="chips">
-                    {f.stack.map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                  <Links links={f.links} />
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
 
-        <section className="story" id="story" aria-labelledby="h-story">
-          <p className="slate">2023 to now</p>
-          <h2 id="h-story">The story so far</h2>
-          <div className="timeline-wrap">
-          <span className="tl-line" aria-hidden="true" />
-          <ol className="timeline">
-            {story.map((e) => (
-              <li key={e.when + e.what}>
-                <time>{e.when}</time>
-                <p>
-                  {e.what}
-                  {e.detail && <span>{e.detail}</span>}
-                </p>
-              </li>
-            ))}
-          </ol>
-          </div>
-
-        </section>
-
-        <section className="honours" id="honours" aria-labelledby="h-honours">
-          <h2 id="h-honours">Honours</h2>
-          <ul className="laurels">
-            {laurels.map((l) => (
-              <li key={l.title}>
-                <figure className="laurel">
-                  <div className="wreath">
-                    <Wreath />
-                    <p className={l.rank.length > 3 ? 'rank long' : 'rank'}>
-                      {l.rank}
-                      <span>{l.sub}</span>
-                    </p>
+            <div className="laurels-grid">
+              {laurels.map((l) => (
+                <div key={l.title} className="laurel-card" data-reveal-item>
+                  <div className="laurel-card__svg-wrap">
+                    <LaurelWreath />
+                    <div>
+                      <div className="laurel-card__rank">{l.rank}</div>
+                      <div className="laurel-card__sub">{l.sub}</div>
+                    </div>
                   </div>
-                  <figcaption>
-                    <strong>{l.title}</strong>
-                    {l.org}, {l.year}
-                  </figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
+                  <div className="laurel-card__title">{l.title}</div>
+                  <div className="laurel-card__org">
+                    {l.org} · {l.year}
+                  </div>
+                </div>
+              ))}
+            </div>
 
-          <h3 className="certs-title">Certificates</h3>
-          <ul className="seals">
-            {certificates
-              .filter((c) => c.featured)
-              .map((c) => (
-                <li key={c.title}>
-                  <Seal />
-                  <p className="cert-name">{c.title}</p>
-                  <p className="cert-meta">
-                    {c.issuer}, {c.year}
-                  </p>
+            <div className="certs-grid">
+              {visibleCerts.map((c) => (
+                <div key={c.title} className="cert-card" data-reveal-item>
+                  <div>
+                    <div className="cert-card__title">{c.title}</div>
+                    <div className="cert-card__meta">
+                      {c.issuer} · {c.year}
+                    </div>
+                  </div>
                   {c.href && (
-                    <a href={c.href} target="_blank" rel="noreferrer" aria-label={`Verify ${c.title}`}>
-                      Verify
+                    <a href={c.href} target="_blank" rel="noreferrer" className="link-pill">
+                      Verify ↗
                     </a>
                   )}
-                </li>
+                </div>
               ))}
-          </ul>
-          <details className="more-certs">
-            <summary>and {certificates.filter((c) => !c.featured).length} more</summary>
-            <ul className="certs">
-              {certificates
-                .filter((c) => !c.featured)
-                .map((c) => (
-                  <li key={c.title}>
-                    <span className="cert-name">{c.title}</span>
-                    <span className="cert-meta">
-                      {c.issuer}, {c.year}
-                    </span>
-                    {c.href ? (
-                      <a href={c.href} target="_blank" rel="noreferrer" aria-label={`Verify ${c.title}`}>
-                        Verify
-                      </a>
-                    ) : (
-                      <span />
-                    )}
-                  </li>
-                ))}
-            </ul>
-          </details>
+            </div>
+
+            <div className="certs-toggle">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => setShowAllCerts((prev) => !prev)}
+              >
+                {showAllCerts
+                  ? 'Show Featured Only'
+                  : `Show All ${certificates.length} Certificates (+${certificates.length - visibleCerts.length})`}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Technical Stack / Credits */}
+        <section className="section" data-story-section>
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Capabilities</span>
+              <h2 className="section-title" data-split-reveal>
+                Tools &amp; <em>technical stack</em>.
+              </h2>
+            </div>
+
+            <div className="credits-grid">
+              {credits.flat().map((row) => (
+                <div key={row.role} className="credit-row" data-reveal-item>
+                  <div className="credit-row__role">{row.role}</div>
+                  <div className="credit-row__names">{row.names.join(' · ')}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className="credits" id="credits">
-        <h2>Credits</h2>
-        <dl className="roll">
-          {credits.map((group, gi) => (
-            <Fragment key={gi}>
-              {gi > 0 && <dd className="sp" />}
-              {group.map((c) => (
-                <Fragment key={c.role}>
-                  <dt>{c.role}</dt>
-                  <dd>
-                    {c.names.map((n, i) => (
-                      <Fragment key={n}>
-                        {i > 0 && <br />}
-                        {n}
-                      </Fragment>
-                    ))}
-                  </dd>
-                </Fragment>
-              ))}
-            </Fragment>
-          ))}
-        </dl>
-        <div className="endcard" id="contact">
-          <h2>Next: your team</h2>
-          <p>I'm looking for a junior backend role and I'm open to relocating. The fastest way to reach me is email.</p>
-          <div className="actions">
-            <a className="btn primary" href={`mailto:${profile.email}`}>
-              Email me
-            </a>
-            <a className="btn ghost" href={profile.github} target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-            <a className="btn ghost" href={profile.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn
-            </a>
-            <a className="btn ghost" href={resumeUrl} target="_blank" rel="noreferrer">
-              Resume (PDF)
-            </a>
+      {/* Footer */}
+      <footer className="footer" id="contact" data-footer-parallax>
+        <div className="container">
+          <div className="footer__grid">
+            <div>
+              <span className="eyebrow">Get In Touch</span>
+              <h2 className="footer__title">
+                Let’s build something <em>resilient</em>.
+              </h2>
+            </div>
+
+            <div className="footer__actions">
+              <button type="button" className="btn btn--primary" onClick={copyEmail}>
+                Copy {profile.email}
+              </button>
+              <a href={`mailto:${profile.email}`} className="btn btn--ghost">
+                Open Mail App ↗
+              </a>
+              <a href={resumeUrl} target="_blank" rel="noreferrer" className="btn btn--ghost">
+                Resume (PDF) ↗
+              </a>
+            </div>
           </div>
-          <p className="elsewhere">
-            Also on{' '}
-            <a href={profile.leetcode} target="_blank" rel="noreferrer">
-              LeetCode
-            </a>{' '}
-            and{' '}
-            <a href={profile.gfg} target="_blank" rel="noreferrer">
-              GeeksforGeeks
-            </a>
-          </p>
-          <p className="fine">Ankit Tiwari, 2026</p>
+
+          <div className="footer__bottom">
+            <span>© {new Date().getFullYear()} {profile.name.first} {profile.name.last} · Surat, India</span>
+            <div className="footer__links">
+              <a href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
+              <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href={profile.leetcode} target="_blank" rel="noreferrer">LeetCode</a>
+              <a href={profile.gfg} target="_blank" rel="noreferrer">GeeksforGeeks</a>
+            </div>
+          </div>
         </div>
       </footer>
+
+      <Lightbox state={lightbox} onClose={() => setLightbox(null)} onStep={stepLightbox} />
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }
