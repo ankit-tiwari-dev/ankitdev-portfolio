@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ramp } from './path.js';
-import { tex } from './common.js';
+import { sunrise } from './common.js';
 import { bayGroup, END_Z } from './room.js';
 // Everything in the server room that moves. Each bay is a group: x across, y up, z towards the aisle.
 const FONT = '"Mona Sans Variable",sans-serif',
@@ -595,7 +595,7 @@ const build = {
   },
   door(g) {
     const view = { value: null };
-    tex('./a/dawn.webp', { flip: true }).then((t) => (view.value = t)); // the same sunrise as behind the desk
+    sunrise().then((t) => (view.value = t)); // the same sunrise as behind the desk
     const sky = add(
         g,
         plane(15, 7.5),

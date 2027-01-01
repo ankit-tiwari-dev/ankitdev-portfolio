@@ -82,7 +82,8 @@ export function plate(r, scene, { pos, tgt, fov, shift, asp, at, bare }, img, hi
   r.initTexture(t);
   // what that camera saw first, to know which surfaces the render covers
   const h = Math.min(img.height, 1400),
-    rt = new THREE.WebGLRenderTarget(Math.round(h * asp), h);
+    // only its depth is kept, so the colour side is as small as a target allows
+    rt = new THREE.WebGLRenderTarget(Math.round(h * asp), h, { format: THREE.RedFormat });
   rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height, THREE.UnsignedIntType);
   const seen = hide.map((o) => [o, o.visible]);
   hide.forEach((o) => (o.visible = false));
@@ -96,7 +97,7 @@ export function plate(r, scene, { pos, tgt, fov, shift, asp, at, bare }, img, hi
   r.setRenderTarget(null);
   u.pW.value.copy(w);
   seen.forEach(([o, v]) => (o.visible = v));
-  return { t, d: rt.depthTexture, m: cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), pos: cam.position, at, bare };
+  return { t, d: rt.depthTexture, m: cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), pos: cam.position, at, bare, free: () => (t.dispose(), rt.dispose()) };
 }
 // Pick the (at most two) renders for this scroll step; the later one lies on top. Returns how much is covered.
 export function show(list, p, cam) {
@@ -114,7 +115,10 @@ export function show(list, p, cam) {
     u.pW.value[c] = x ? x.w : 0;
     // what a render leaves out goes in the last moment of the fade, so it is never half see-through for long
     show.bare[c] = x ? (x.l.bare ? THREE.MathUtils.smoothstep(x.w, 0.86, 1) : x.w) : 0;
-    if (!x) continue;
+    if (!x) {
+      u['pT' + i].value = u['pD' + i].value = none;
+      continue;
+    }
     all = Math.max(all, x.w);
     u['pT' + i].value = x.l.t;
     u['pD' + i].value = x.l.d;

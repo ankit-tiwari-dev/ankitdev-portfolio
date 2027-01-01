@@ -239,7 +239,9 @@ addEventListener('resize', () => {
 
 const canGL = () => {
   try {
-    return !!document.createElement('canvas').getContext('webgl2');
+    const g = document.createElement('canvas').getContext('webgl2');
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!g;
   } catch {
     return false;
   }
@@ -253,7 +255,7 @@ if (!calm.matches && !q.has('still') && canGL())
   });
 
 async function start() {
-  const [THREE, { GLTFLoader }, { MeshoptDecoder }, { HDRLoader }, { tex }, { desk }, { wire }, { post }] =
+  const [THREE, { GLTFLoader }, { MeshoptDecoder }, { HDRLoader }, { tex, sunrise }, { desk }, { wire }, { post }, { shrink, shrinkAll, share, settle }] =
     await Promise.all([
       import('three'),
       import('three/addons/loaders/GLTFLoader.js'),
@@ -263,9 +265,16 @@ async function start() {
       import('./desk.js'),
       import('./wire.js'),
       import('./post.js'),
+      import('./memory.js'),
     ]);
-  const canvas = document.getElementById('gl'),
-    r = new THREE.WebGLRenderer({
+  const canvas = document.getElementById('gl');
+  // a phone that runs out of graphics memory takes the 3D scene away: carry on with the pictures
+  canvas.addEventListener('webglcontextlost', () => {
+    live = false;
+    root.classList.remove('live', 'wait');
+    plain();
+  });
+  const r = new THREE.WebGLRenderer({
       canvas,
       antialias: false,
       alpha: false,
@@ -282,7 +291,12 @@ async function start() {
     hdr = (f) => new HDRLoader().loadAsync(A + f),
     pm = new THREE.PMREMGenerator(r),
     json = (f) => fetch(A + f).then((x) => x.json());
-  const lmap = (f) => tex(A + f + '.webp', { flip: false }),
+  const lite = innerWidth < 700,
+    lmap = async (f) => {
+      const t = await tex(A + f + '.webp', { flip: false });
+      if (lite) await shrink(t.source, 1024);
+      return t;
+    },
     env = (t) => {
       t.mapping = THREE.EquirectangularReflectionMapping;
       const e = pm.fromEquirectangular(t).texture;
@@ -315,11 +329,12 @@ async function start() {
     tex(A + 'city.webp', { flip: true, rep: true }),
     maps('lm_'),
     img('screen.webp'),
-    Promise.all(sites.map((f) => img(`site-${f}${innerWidth < 700 ? '-m' : ''}.webp`))),
+    Promise.all(sites.map((f) => img(`site-${f}${lite ? '-m' : ''}.webp`))),
     document.fonts.load('700 40px "Mona Sans Variable"'),
     img(plateFile('open')).catch(() => null),
   ]);
-  const D = await desk({ gltf: g1, env: env(e1), shelfEnv: env(e2), scale, city, lm, screen: scr, sites: pics }),
+  if (lite) await shrinkAll(g1.scene);
+  const D = await desk({ gltf: g1, env: env(e1), shelfEnv: env(e2), scale, city, lm, screen: scr, sites: pics, lite }),
     W = wire();
   let R = null,
     bayB = false,
@@ -377,7 +392,7 @@ async function start() {
     r.info.reset();
     const asp = w / h;
     let o;
-    P.smooth(p > WIRE_END && p < DAY ? 2 : 4);
+    P.smooth(small || (p > WIRE_END && p < DAY) ? 2 : 4);
     P.draft(moving && p >= CUT && p < DAY);
     if (p < CUT || p >= DAY) {
       const am = p >= DAY,
@@ -460,19 +475,26 @@ async function start() {
     r.setRenderTarget(P.main);
     if (r.compileAsync) await r.compileAsync(s, c);
   };
-  D.screens.forEach((t) => r.initTexture(t));
-  r.initTexture(D.book.map);
-  if (first) D.rest(r, plates.open, first);
-  // the other renders load as their stop comes near; until then, or if one fails, the baked light shows
-  const asked = new Set(['open']),
-    near = (p) => {
+  D.screens.forEach((t) => {
+    r.initTexture(t);
+    if (t.image.getContext) t.image.width = t.image.height = 0;
+  });
+  settle(r, D.scene);
+  const held = { open: first && D.rest(r, plates.open, first) };
+  // the other renders load as their stop comes near; until then, or if one fails, the baked light shows.
+  // once a stop is well behind or ahead, its render is let go again
+  const near = (p) => {
       for (const n in plates) {
         const [a, , , d] = plates[n].at;
-        if (asked.has(n) || p < a - 3.5 || p > d + 1.5 || (plates[n].day && !day)) continue;
-        asked.add(n);
+        if (n in held && typeof held[n] === 'function' && (p < a - 4.5 || p > d + 3)) {
+          held[n]();
+          delete held[n];
+        }
+        if (n in held || p < a - 3.5 || p > d + 1.5 || (plates[n].day && !day)) continue;
+        held[n] = null;
         ready.push(
           img(plateFile(n))
-            .then((i) => i.decode().then(() => D.rest(r, plates[n], i)))
+            .then((i) => i.decode().then(() => (held[n] = D.rest(r, plates[n], i))))
             .catch(() => console.warn('no render for', n)),
         );
       }
@@ -480,12 +502,6 @@ async function start() {
     ready = [];
   await warm(D.scene, cam);
   draw(Math.min(cur, 10), 0);
-  const upload = (o) =>
-    o.traverse((x) => {
-      const m = x.material;
-      if (m)
-        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'lightMap']) m[k] && r.initTexture(m[k]);
-    });
   // the later places load in the background, in the order you reach them (or the one you jumped to first)
   const partRoom = async () => {
     const [{ room }, data, hall, racks, a, e, ...l] = await Promise.all([
@@ -497,24 +513,27 @@ async function start() {
       hdr('env_room.hdr'),
       ...['lm_hall', 'lm_floor', 'lm_bay_a', 0, 1, 2, 3, 4, 5].map((k, i) => lmap(i < 3 ? k : 'lm_rack' + k)),
     ]);
+    share(racks.scene, a.scene);
+    if (lite) for (const g of [hall, racks, a]) await shrinkAll(g.scene);
     const x = room({ hall, racks, env: env(e), scale, lm: { hall: l[0], floor: l[1], racks: l.slice(3) }, data });
     x.addBay(a, l[2], 'lm_bay_a');
     x.size(w, h);
     x.view(...P.view(view));
-    upload(x.scene);
+    settle(r, x.scene);
     await warm(x.scene, scam);
     R = x;
   };
   const partB = async () => {
     const [g, l] = await Promise.all([load('bay_b.glb'), lmap('lm_bay_b')]);
     while (!R) await new Promise((f) => setTimeout(f, 60));
+    if (lite) await shrinkAll(g.scene);
     R.addBay(g, l, 'lm_bay_b');
-    upload(g.scene);
+    settle(r, g.scene);
     await warm(R.scene, scam);
     bayB = true;
   };
   const partDay = async () => {
-    const [l, e, dawn] = await Promise.all([maps('day_'), hdr('env_day.hdr'), tex(A + 'dawn.webp', { flip: true })]);
+    const [l, e, dawn] = await Promise.all([maps('day_'), hdr('env_day.hdr'), sunrise()]);
     D.morning({ lm: l, env: env(e), dawn });
     for (const k in l) r.initTexture(l[k]);
     r.initTexture(dawn);
@@ -528,6 +547,7 @@ async function start() {
     await previews();
     const o = cur >= DAY ? [partDay, partRoom, partB] : [partRoom, partB, partDay];
     for (const f of o) await f();
+    pm.dispose();
   })();
   jump = (p) => {
     cur = p;
