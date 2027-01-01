@@ -1,0 +1,8 @@
+// PNG lightmaps and textures -> webp in public/a. Run: PW=<folder with playwright-core> node assets.mjs name ...
+import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(path.join(process.env.PW || here, 'x.js'))('playwright-core'), O = path.join(here, '../public/a/');
+const want = process.argv.slice(2), b = await chromium.launch(), p = await b.newPage();
+for (const n of want) { const tex = ['city', 'screen', 'dawn'].includes(n), f = path.join(here, tex ? `in/tex/${n}.png` : `out/${n}.png`); if (!fs.existsSync(f)) { console.log('missing', n); continue; }
+  const d = await p.evaluate(async ([s, q, mw]) => { const i = new Image(); i.src = s; await i.decode(); const k = Math.min(1, mw / i.width), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/webp', q); }, ['data:image/png;base64,' + fs.readFileSync(f).toString('base64'), tex ? .87 : .92, 2048]);
+  const B = Buffer.from(d.split(',')[1], 'base64'); fs.writeFileSync(O + n + '.webp', B); console.log(n, (B.length / 1024 | 0) + 'KB'); }
+await b.close(); for (const f of fs.readdirSync(path.join(here, 'out')).filter(f => /^env_.*hdr$/.test(f))) fs.copyFileSync(path.join(here, 'out', f), O + f); { const o = O + 'scale.json', n = path.join(here, 'out/scale.json'); fs.writeFileSync(o, JSON.stringify({ ...JSON.parse(fs.readFileSync(o)), ...(fs.existsSync(n) ? JSON.parse(fs.readFileSync(n)) : {}) })); }

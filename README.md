@@ -1,44 +1,52 @@
 # Ankit Tiwari: portfolio
 
-My portfolio, built as a short film you play by scrolling.
+My portfolio, built as one 3D journey you move through by scrolling. A request leaves my desk on a rainy night, travels down a network cable and through a server room, and arrives back at the same desk at sunrise. Each stop shows something I've studied, built or worked on.
 
 **Live:** [ankitdev-portfolio.vercel.app](https://ankitdev-portfolio.vercel.app)
 
-## What happens on the page
+## The twelve stops
 
-1. **Countdown.** A 3-2-1 film leader, then the title. Click, scroll or press a key to skip it.
-2. **Title.** My name, a one-line pitch, and a "now showing" screen that loops a preview of each project. Scrolling pushes the camera into that screen.
-3. **TestDino.** A report travels Schedule → Kafka → Report worker → Email and Slack; a retried duplicate is skipped.
-4. **Proctord.** Commands type out in a terminal; each blocked one flashes red.
-5. **Medicine Resale Platform.** Screenshots fan out in 3D.
-6. **Double feature.** CareerPath AI and SafeSpend slide past sideways, each with screenshots, what I built, its stack and links.
-7. **The story so far.** A timeline from starting my BCA to Proctord 0.4; the line draws as you scroll.
-8. **Honours.** Gold laurel wreaths draw themselves for each competition win and the Dean's List, followed by three featured certificates; the other 7 open under "and 7 more".
-9. **Credits.** Skills, education and awards roll as end credits, then contact links.
+1. **The desk at night.** My name and what I do.
+2. **The notebook.** Pages turn from 2023 to December 2026.
+3. **The shelf.** Competition places, the Dean's List and certificates.
+4. **The Enter key.** The request sets off.
+5. **Inside the cable.** Six rings, one for each idea I use to keep a request safe.
+6. **TestDino.** A rack of eight servers, one for each part of my internship.
+7. **Proctord.** A checkpoint lets `git status` through and blocks `rm -rf`.
+8. **MedAImart.** A medicine pack passes each check between seller and buyer.
+9. **Stridewell.** A climber on a mountain trail.
+10. **Incident Triage.** An alarm panel goes from red to yellow to green.
+11. **The tool wall.** My skills, in eight groups.
+12. **Sunrise.** My resume and how to reach me.
 
-Each scene holds in place while you scroll, with subtitles that tell the story. After each of the three main scenes come its full notes: key numbers, what I built, how it works step by step, the stack, links and screenshots. The top bar links to Work, Double feature, Story and Contact. Visitors who turn on reduced motion get a static page with the same content.
+Every stop has a button that opens the full details, and the chapter menu jumps to any of them. Visitors who prefer reduced motion, or whose browser has no WebGL, get still pictures with the same content.
 
 ## Stack
 
-React 19, TypeScript and Vite. The animation is [GSAP](https://gsap.com) with ScrollTrigger, and smooth scrolling is [Lenis](https://lenis.darkroom.engineering). Type is Cormorant Garamond and DM Sans. It deploys to Vercel.
+JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev), with no UI framework. The rooms were modelled and lit in Blender, and the light is baked into textures. Type is Mona Sans. It deploys to Vercel.
 
 ## Where things live
 
 | File | What it holds |
 |---|---|
-| `src/content.ts` | Every word on the page: roles, subtitles, project notes, double feature, timeline, links, credits |
-| `src/App.tsx` | The markup for each scene |
-| `src/film.ts` | The animation: countdown, trailer, scroll scenes. Returns a cleanup that undoes it all |
-| `src/index.css` | Styles; palette and type are tokens at the top |
-
-To change content, edit `src/content.ts` only.
+| `index.html` | Every word on the page: the short lines at each stop and the full details |
+| `src/main.js` | Scrolling, the menu, the detail panels and loading |
+| `src/path.js` | The camera path, one for wide screens and one for phones |
+| `src/desk.js`, `src/notebook.js` | The desk, at night and in daylight |
+| `src/wire.js`, `src/rings.js` | The cable and its six ideas |
+| `src/room.js`, `src/props.js` | The server room and everything in it that moves |
+| `src/post.js` | Lens blur, glow and colour |
+| `public/a`, `public/stills` | Models, baked light and the still pictures |
+| `blender/` | The scripts that built and lit the models |
+| `ASSETS.md` | Where each outside asset came from, and its licence |
 
 ## Run it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # type-check and production build, the same check CI runs
+npm run lint
+npm run build    # production build, the same one Vercel runs
 ```
 
 ## Contact

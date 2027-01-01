@@ -1,6 +1,6 @@
 name: CI
 
-# Runs the same type-check and production build that Vercel runs.
+# Runs lint and the same production build that Vercel runs.
 # main is protected: a PR can only merge once this job passes,
 # so a broken build never reaches the production deploy.
 on:
@@ -36,7 +36,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Type-check and build (tsc -b && vite build)
+      - name: Build
         run: npm run build
 
       - name: Check the build produced the site

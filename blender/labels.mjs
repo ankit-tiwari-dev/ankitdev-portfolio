@@ -1,0 +1,46 @@
+// Draws every printed surface used in the rooms. Run: node blender/labels.mjs (needs playwright-core; set PW to its folder)
+import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(path.join(process.env.PW || here, 'x.js'))('playwright-core');
+const font = fs.readFileSync(path.join(here, '../node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2')).toString('base64');
+const b = await chromium.launch(), p = await b.newPage();
+await p.setContent(`<style>@font-face{font-family:M;src:url(data:font/woff2;base64,${font});font-weight:200 900;font-stretch:75% 125%}</style><p style="font-family:M;font-weight:700">x</p>`); await p.evaluate(() => document.fonts.ready);
+const out = await p.evaluate(() => {
+  const N = 2048, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), R = {}; x.fillStyle = '#10151f'; x.fillRect(0, 0, N, N); x.textBaseline = 'middle';
+  const F = (s, w = 650, st = 110) => { x.font = `${w} ${s}px M`; x.fontStretch = st > 105 ? 'expanded' : 'normal'; };
+  const at = (k, X, Y, W, H, fn) => { R[k] = [X / N, 1 - (Y + H) / N, (X + W) / N, 1 - Y / N]; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.translate(X, Y); fn(W, H); x.restore(); };
+  const fit = (t, W, s, w) => { do { F(s, w); s -= 1; } while (x.measureText(t).width > W); };
+  const plate = (bg, fg, t, s = 34, al = 'left') => (W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textAlign = al; fit(t, W - 28, s, 680); x.fillText(t, al === 'left' ? 16 : W / 2, H / 2 + 2); };
+  // server name plates
+  ['Reports', 'PDF workers', 'Quota alerts', 'Defect types', 'Trends', 'Access', 'Tests', 'Staging'].forEach((t, i) => at('s' + i, i % 2 * 260, (i >> 1) * 52, 252, 46, plate('#e9e4d6', '#16233b', t)));
+  // lit signs over each bay
+  ['TestDino', 'Proctord', 'MedAImart', 'Stridewell', 'Incident Triage', 'Tools'].forEach((t, i) => at('sign' + i, 530 + i % 2 * 520, (i >> 1) * 104, 512, 96, plate('#0d1626', '#ffe2ad', t, 62, 'center')));
+  // medicine checks, gate, incident
+  ['Seller', 'Label check', 'Admin check', 'Held 15 min', 'Payment', 'Buyer'].forEach((t, i) => at('m' + i, i % 3 * 260, 320 + (i / 3 | 0) * 58, 252, 50, plate('#16233b', '#f3efe4', t, 34, 'center')));
+  ['Open', 'Investigating', 'Resolved'].forEach((t, i) => at('i' + i, 790 + i * 340, 320, 332, 64, plate('#e9e4d6', '#16233b', t, 44, 'center')));
+  ['Agent', 'Your computer'].forEach((t, i) => at('p' + i, 790 + i * 340, 392, 332, 52, plate('#16233b', '#f3efe4', t, 38, 'center')));
+  // tool groups
+  ['Languages', 'Backend', 'Data and messaging', 'Frontend', 'Testing', 'Running it', 'Security', 'AI tools'].forEach((t, i) => at('t' + i, i % 4 * 400, 452 + (i >> 2) * 74, 392, 66, plate('#e9e4d6', '#16233b', t, 46, 'center')));
+  // medicine packs: generic names only
+  [['Paracetamol', '#e9eef4', '#2b62a8'], ['Cetirizine', '#f4ead2', '#c9781c'], ['Ibuprofen', '#e4f0ea', '#2c7a5c'], ['Vitamin C', '#fbe9c6', '#d98a14'], ['Antacid', '#e9e6f4', '#5a4f9c'], ['Azithromycin', '#f4e4e1', '#ab4038']].forEach(([t, bg, fg], i) => at('pk' + i, i * 300, 610, 292, 150, (W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.fillRect(0, 0, 52, H); x.fillStyle = bg; x.fillRect(19, 50, 14, 46); x.fillRect(3, 66, 46, 14); x.fillStyle = fg; x.textAlign = 'left'; fit(t, 220, 36, 720); x.fillText(t, 64, 50); x.fillStyle = '#4c5563'; F(20, 500); x.fillText(['10 tablets', '10 tablets', '15 tablets', '20 tablets', '12 tablets', '6 tablets'][i], 64, 88); x.fillStyle = fg; x.globalAlpha = .25; x.fillRect(64, 112, 210, 12); }));
+  // certificates
+  [['Build Real World AI Applications with Gemini and Imagen', 'Google Cloud', '2025'], ['Prompt Design in Vertex AI', 'Google Cloud', '2025'], ['DSA 160: Data Structures and Algorithms', 'GeeksforGeeks', '2024']].forEach(([t, by, y], i) => at('c' + i, i * 640, 780, 632, 460, (W, H) => {
+    x.fillStyle = '#f3ecdb'; x.fillRect(0, 0, W, H); x.strokeStyle = '#22385f'; x.lineWidth = 7; x.strokeRect(22, 22, W - 44, H - 44); x.lineWidth = 2; x.strokeRect(34, 34, W - 68, H - 68); x.textAlign = 'center'; x.fillStyle = '#22385f'; F(30, 600); x.fillText('Certificate', W / 2, 86); x.fillStyle = '#1b2536'; F(44, 740);
+    const ws = t.split(' '), L = ['']; for (const w of ws) { const n = L.at(-1) ? L.at(-1) + ' ' + w : w; if (x.measureText(n).width > W - 130) L.push(w); else L[L.length - 1] = n; } L.forEach((l, k) => x.fillText(l, W / 2, 196 + (k - (L.length - 1) / 2) * 52)); F(32, 560); x.fillText('Ankit Tiwari', W / 2, 304); x.fillStyle = '#56617a'; F(25, 520); x.fillText(`${by}, ${y}`, W / 2, 350);
+    x.fillStyle = '#d99a2b'; x.beginPath(); for (let k = 0; k < 32; k++) { const r = k & 1 ? 27 : 32, a = k / 16 * Math.PI; x.lineTo(W - 92 + Math.cos(a) * r, H - 84 + Math.sin(a) * r); } x.fill(); x.strokeStyle = '#f3ecdb'; x.lineWidth = 3; x.beginPath(); x.arc(W - 92, H - 84, 19, 0, 7); x.stroke(); }));
+  // trophy plates
+  ['1st', '2nd', '3rd', 'Dean’s List'].forEach((t, i) => at('tr' + i, i * 260, 1260, 252, 90, plate('#d9b262', '#1b1408', t, 64, 'center')));
+  // printed report, no numbers
+  at('paper', 0, 1370, 362, 512, (W, H) => { x.fillStyle = '#f7f4ec'; x.fillRect(0, 0, W, H); x.fillStyle = '#16233b'; x.textAlign = 'left'; F(32, 740); x.fillText('Test report', 30, 50); x.fillStyle = '#c8cedb'; [90, 112, 134].forEach((y, k) => x.fillRect(30, y, 300 - k * 60, 9)); [.5, .7, .6, .85, .8, .95].forEach((v, k) => { x.fillStyle = k == 5 ? '#e39a22' : '#3b6fb5'; x.fillRect(34 + k * 50, 330 - v * 150, 34, v * 150); }); x.fillStyle = '#c8cedb'; for (let k = 0; k < 7; k++) x.fillRect(30, 366 + k * 18, 290 - (k * 53) % 130, 8); });
+  // small trend screen
+  at('chart', 380, 1370, 620, 300, (W, H) => { x.fillStyle = '#0b1424'; x.fillRect(0, 0, W, H); x.strokeStyle = '#1d2c47'; x.lineWidth = 2; for (let k = 1; k < 6; k++) { x.beginPath(); x.moveTo(20, k * 50); x.lineTo(W - 20, k * 50); x.stroke(); } const ln = (col, f) => { x.strokeStyle = col; x.lineWidth = 7; x.lineJoin = 'round'; x.beginPath(); for (let k = 0; k <= 12; k++) x.lineTo(24 + k * 47.5, f(k)); x.stroke(); }; ln('#5fb0ff', k => 190 - k * 9 - 22 * Math.sin(k * 1.3)); ln('#ffc668', k => 246 - k * 3 - 14 * Math.sin(k * 1.9 + 1)); ['Smoke', 'Login', 'Checkout'].forEach((t, k) => { x.fillStyle = k ? '#1d2c47' : '#ffc668'; x.beginPath(); x.roundRect(24 + k * 130, 14, 118, 32, 16); x.fill(); x.fillStyle = k ? '#c4d0e6' : '#16233b'; F(19, 650); x.textAlign = 'center'; x.fillText(t, 83 + k * 130, 31); }); });
+  // gauge face with the three alert marks
+  at('gauge', 1020, 1370, 300, 300, (W, H) => { x.fillStyle = '#f3efe4'; x.fillRect(0, 0, W, H); const C = 150; x.lineWidth = 16; const arc = (a, b, col) => { x.strokeStyle = col; x.beginPath(); x.arc(C, C, 112, a, b); x.stroke(); }, A = v => Math.PI * (.75 + 1.5 * v); arc(A(0), A(.8), '#8fa3bf'); arc(A(.8), A(.9), '#e8b03c'); arc(A(.9), A(1), '#d5503f'); x.fillStyle = '#16233b'; x.textAlign = 'center'; F(25, 720); [80, 90, 100].forEach(v => x.fillText(v, C + Math.cos(A(v / 100)) * 80, C + Math.sin(A(v / 100)) * 80)); F(22, 560); x.fillText('% of quota', C, 272); });
+  at('clock', 1340, 1370, 300, 300, (W, H) => { x.fillStyle = '#f3efe4'; x.fillRect(0, 0, W, H); x.fillStyle = '#e8b03c'; x.beginPath(); x.moveTo(150, 150); x.arc(150, 150, 110, -Math.PI / 2, 0); x.fill(); x.strokeStyle = '#16233b'; x.lineWidth = 9; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; x.beginPath(); x.moveTo(150 + Math.cos(a) * 112, 150 + Math.sin(a) * 112); x.lineTo(150 + Math.cos(a) * 132, 150 + Math.sin(a) * 132); x.stroke(); } x.beginPath(); x.moveTo(150, 46); x.lineTo(150, 150); x.lineTo(240, 150); x.stroke(); });
+  at('sky', 1660, 1370, 370, 512, (W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a2b52'); g.addColorStop(.45, '#5f6fa3'); g.addColorStop(.72, '#e6a47a'); g.addColorStop(1, '#ffd79a'); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+  at('hazard', 380, 1690, 400, 100, (W, H) => { x.fillStyle = '#e9a92e'; x.fillRect(0, 0, W, H); x.fillStyle = '#141a26'; for (let k = -2; k < 10; k++) { x.beginPath(); x.moveTo(k * 50, H); x.lineTo(k * 50 + 25, H); x.lineTo(k * 50 + 75, 0); x.lineTo(k * 50 + 50, 0); x.fill(); } });
+  at('wood', 800, 1690, 400, 100, (W, H) => { x.fillStyle = '#8a5a34'; x.fillRect(0, 0, W, H); });
+  // peg board tile
+  const t = document.createElement('canvas'); t.width = t.height = 256; const y = t.getContext('2d'); y.fillStyle = '#33466a'; y.fillRect(0, 0, 256, 256); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = 32 + i * 64, Y = 32 + j * 64; y.fillStyle = '#4a6190'; y.beginPath(); y.arc(X, Y + 2, 11, 0, 7); y.fill(); y.fillStyle = '#080c15'; y.beginPath(); y.arc(X, Y, 10, 0, 7); y.fill(); }
+  return [c.toDataURL(), JSON.stringify(R), t.toDataURL()];
+});
+const png = d => Buffer.from(d.split(',')[1], 'base64'); fs.writeFileSync(path.join(here, 'in/tex/labels.png'), png(out[0])); fs.writeFileSync(path.join(here, 'in/labels.json'), out[1]); fs.writeFileSync(path.join(here, 'in/tex/peg.png'), png(out[2])); await b.close();
