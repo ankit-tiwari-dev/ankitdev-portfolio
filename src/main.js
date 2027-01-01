@@ -189,7 +189,8 @@ function copy(p) {
       s.copy.style.opacity = o;
       s.copy.style.visibility = o > 0.01 ? 'visible' : 'hidden';
       s.copy.classList.toggle('on', o > 0.5);
-      if (live) s.copy.style.transform = `translateY(${((1 - o) * (p < s.at ? 22 : -22)).toFixed(1)}px)`;
+      // no transform once the text has settled, so it is drawn at full sharpness
+      if (live) s.copy.style.transform = o === 1 ? '' : `translateY(${((1 - o) * (p < s.at ? 22 : -22)).toFixed(1)}px)`;
     }
     best = Math.max(best, o);
   });
@@ -320,13 +321,16 @@ async function start() {
   let w = 0,
     h = 0,
     q0 = 1,
+    small = false,
     blink = 0;
   const v = new THREE.Vector3();
   const size = () => {
     const cw = document.documentElement.clientWidth,
       ch = canvas.clientHeight || innerHeight,
-      base = Math.min(devicePixelRatio || 1, cw < 700 ? 1.6 : 1.25),
-      k = base * q0;
+      dpr = devicePixelRatio || 1,
+      // phone screens are dense and held close, so they get more pixels and never drop below 1.5 per CSS pixel
+      k = cw < 700 ? Math.max(Math.min(dpr, 2.25) * q0, Math.min(dpr, 1.5)) : Math.min(dpr, 1.25) * q0;
+    small = cw < 700;
     r.setPixelRatio(1);
     w = Math.round(cw * k);
     h = Math.round(ch * k);
@@ -423,6 +427,8 @@ async function start() {
             t,
           };
     }
+    // at phone size the lens blur only makes things look out of focus, and skipping it pays for the extra pixels
+    if (small) o.blur = 0;
     o.dark = Math.max(o.dark, blink);
     P.run(o);
   };

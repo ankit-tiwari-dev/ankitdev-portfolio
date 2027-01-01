@@ -513,14 +513,21 @@ dialog :focus-visible {
     font-size: clamp(30px, 8.2vw, 62px);
   }
   .scrim {
-    background: linear-gradient(0deg, rgba(6, 11, 23, 0.95) 0, rgba(6, 11, 23, 0.8) 32%, rgba(6, 11, 23, 0) 60%);
+    background: linear-gradient(
+      0deg,
+      rgba(6, 11, 23, 0.98) 0,
+      rgba(6, 11, 23, 0.96) 34%,
+      rgba(6, 11, 23, 0.8) 43%,
+      rgba(6, 11, 23, 0) 60%
+    );
   }
   .scrim::after {
     background: linear-gradient(
       0deg,
       rgba(255, 240, 216, 0.98) 0,
-      rgba(255, 238, 212, 0.93) 36%,
-      rgba(255, 236, 208, 0) 62%
+      rgba(255, 238, 212, 0.95) 46%,
+      rgba(255, 237, 210, 0.82) 54%,
+      rgba(255, 236, 208, 0) 66%
     );
   }
 }
@@ -540,6 +547,14 @@ dialog :focus-visible {
   }
   #menuT {
     font-size: 0;
+  }
+  .copy p {
+    font-size: 18px;
+    font-weight: 480;
+    color: #e8edf7;
+  }
+  .dawn .copy p {
+    color: #1f2a42;
   }
   #menuT::before {
     content: 'Chapters';
