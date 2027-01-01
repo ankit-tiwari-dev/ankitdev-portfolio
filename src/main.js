@@ -373,11 +373,12 @@ async function start() {
   // what has to be in memory before a step can be shown
   const can = (u) => u < OPEN - 0.05 || (u < 32.9 ? !!R : u < DAY ? !!R && bayB : day);
   let last = null;
-  const draw = (p, t) => {
+  const draw = (p, t, moving = false) => {
     r.info.reset();
     const asp = w / h;
     let o;
     P.smooth(p > WIRE_END && p < DAY ? 2 : 4);
+    P.draft(moving && p >= CUT && p < DAY);
     if (p < CUT || p >= DAY) {
       const am = p >= DAY,
         a = place(cam, pose(am ? 'day' : 'desk', p, asp));
@@ -563,7 +564,7 @@ async function start() {
     const ok = can(cur);
     near(cur);
     root.classList.toggle('wait', !ok);
-    if (ok) draw(cur, t);
+    if (ok) draw(cur, t, moving);
     else showStill();
     copy(cur);
     // while moving, drop a step when frames run long and climb back when they don't
@@ -596,12 +597,12 @@ async function start() {
         return R;
       },
       cams: { cam, wcam, scam },
-      at(p, tt = 3.4) {
+      at(p, tt = 3.4, moving = false) {
         hold = true;
         cur = goal = p;
         root.classList.remove('wait');
         near(p);
-        draw(p, tt);
+        draw(p, tt, moving);
         copy(p);
         chapter();
         return last;
