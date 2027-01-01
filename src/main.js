@@ -306,7 +306,7 @@ async function start() {
   // renders for the resting views: one set for wide windows, one for tall ones
   const upright = innerWidth < innerHeight,
     // only the renders that exist so far; every other stop shows the baked light
-    made = upright ? [] : ['open'],
+    made = upright ? [] : ['open', 'sites', 'note', 'shelf', 'enter', 'sun'],
     plates = Object.fromEntries(Object.entries(PLATES[upright ? 'tall' : 'wide']).filter(([n]) => made.includes(n))),
     plateFile = (n) => `plate-${n}${upright ? '-t' : ''}.webp`;
   const [scale, g1, e1, e2, city, lm, scr, pics, , first] = await Promise.all([

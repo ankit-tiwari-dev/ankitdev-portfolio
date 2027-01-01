@@ -68,7 +68,7 @@ export function finish(m, on, { weight: uw, raw } = {}) {
   m.needsUpdate = true;
 }
 // One render: where it was taken from, and at which scroll steps it shows (fade in a-b, fade out c-d)
-export function plate(r, scene, { pos, tgt, fov, shift, asp, at }, img, hide) {
+export function plate(r, scene, { pos, tgt, fov, shift, asp, at, bare }, img, hide) {
   const cam = new THREE.PerspectiveCamera(fov, asp, NEAR, FAR);
   cam.position.set(...pos);
   cam.lookAt(...tgt);
@@ -96,7 +96,7 @@ export function plate(r, scene, { pos, tgt, fov, shift, asp, at }, img, hide) {
   r.setRenderTarget(null);
   u.pW.value.copy(w);
   seen.forEach(([o, v]) => (o.visible = v));
-  return { t, d: rt.depthTexture, m: cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), pos: cam.position, at };
+  return { t, d: rt.depthTexture, m: cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), pos: cam.position, at, bare };
 }
 // Pick the (at most two) renders for this scroll step; the later one lies on top. Returns how much is covered.
 export function show(list, p, cam) {
@@ -112,6 +112,8 @@ export function show(list, p, cam) {
     const x = on[i],
       c = i ? 'y' : 'x';
     u.pW.value[c] = x ? x.w : 0;
+    // what a render leaves out goes in the last moment of the fade, so it is never half see-through for long
+    show.bare[c] = x ? (x.l.bare ? THREE.MathUtils.smoothstep(x.w, 0.86, 1) : x.w) : 0;
     if (!x) continue;
     all = Math.max(all, x.w);
     u['pT' + i].value = x.l.t;
@@ -122,3 +124,4 @@ export function show(list, p, cam) {
   return all;
 }
 show.w = u.pW.value;
+show.bare = new THREE.Vector2();
