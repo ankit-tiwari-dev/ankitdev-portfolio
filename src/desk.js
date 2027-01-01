@@ -352,7 +352,10 @@ export async function desk({ gltf, env, shelfEnv, scale, city, lm, screen, sites
     all.add(m);
     const flame_ = glow.some((g) => g.m === m && g.k === 'flame');
     const solid = !m.isShaderMaterial && o !== link && o !== pin && !flame_;
-    finish(m, solid, { raw: m.uniforms && m.uniforms === parts.screen });
+    finish(m, solid, {
+      raw: m.uniforms && m.uniforms === parts.screen,
+      weight: /^(stand|acr|pale|pothos|stem)$/.test(m.name) ? { value: show.bare } : undefined,
+    });
   });
   const key0 = parts.enter.position.clone(),
     flame = glow.find((g) => g.k === 'flame'),
