@@ -17,6 +17,11 @@ export function post(r) {
     v = () => new THREE.Vector2();
   const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
   main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+  // while the camera moves through the server room, multisampling costs more than everything else on a slow
+  // graphics chip, so those frames go to a plain buffer and the last pass smooths the edges instead
+  const plain = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  plain.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+  let to = main;
   const half = new THREE.WebGLRenderTarget(4, 4, {
       ...T,
       generateMipmaps: true,
@@ -59,12 +64,20 @@ export function post(r) {
       t: { value: 0 },
       asp: { value: 1 },
       agx: { value: 0 },
+      aa: { value: 0 },
       part,
       lim,
     },
-    `uniform sampler2D s,f,b;uniform float use,glow,ex,dark,warm,t,asp,agx;uniform vec2 part,lim;
+    `uniform sampler2D s,f,b;uniform float use,glow,ex,dark,warm,t,asp,agx,aa;uniform vec2 part,lim;
+    vec3 at(vec2 p){vec3 c=texture2D(s,min(p,lim)).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
+    float lum(vec3 c){return sqrt(dot(c,vec3(.3,.59,.11)));}
+    vec3 edge(vec2 p){vec2 x=1./vec2(textureSize(s,0));vec3 m=at(p);float M=lum(m),a=lum(at(p+vec2(-.5,-.5)*x)),b=lum(at(p+vec2(.5,-.5)*x)),c=lum(at(p+vec2(-.5,.5)*x)),d=lum(at(p+vec2(.5,.5)*x));
+    float lo=min(M,min(min(a,b),min(c,d))),hi=max(M,max(max(a,b),max(c,d)));if(hi-lo>max(.025,hi*.10)){
+    vec2 g=vec2(c+d-a-b,a+c-b-d);g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.008)),-8.,8.)*x;
+    vec3 n=.5*(at(p-g/6.)+at(p+g/6.)),w=.5*n+.25*(at(p-g*.5)+at(p+g*.5));float l=lum(w);m=l<lo||l>hi?n:w;}
+    return m/max(1.-max(m.r,max(m.g,m.b)),.001);}
     vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-    void main(){vec4 m=texture2D(s,min(u*part,lim));vec3 c=m.rgb;if(use>.5){vec2 o=.75/vec2(textureSize(f,0));vec4 d1=texture2D(f,u+o),d2=texture2D(f,u-o),d3=texture2D(f,u+vec2(o.x,-o.y)),d4=texture2D(f,u+vec2(-o.x,o.y));float k=max(max(abs(d1.a),abs(d2.a)),max(abs(d3.a),abs(d4.a)));c=mix(c,.25*(d1+d2+d3+d4).rgb,smoothstep(.10,.26,k));}if(agx<.5){c+=texture2D(b,u).rgb*glow;c*=ex;vec2 q=(u-.5)*vec2(mix(1.,asp,.4),1.);c*=1.-dot(q,q)*.55;c=film(c*.82);}
+    void main(){vec2 p=min(u*part,lim);vec3 c=aa>.5?edge(p):texture2D(s,p).rgb;if(use>.5){vec2 o=.75/vec2(textureSize(f,0));vec4 d1=texture2D(f,u+o),d2=texture2D(f,u-o),d3=texture2D(f,u+vec2(o.x,-o.y)),d4=texture2D(f,u+vec2(-o.x,o.y));float k=max(max(abs(d1.a),abs(d2.a)),max(abs(d3.a),abs(d4.a)));c=mix(c,.25*(d1+d2+d3+d4).rgb,smoothstep(.10,.26,k));}if(agx<.5){c+=texture2D(b,u).rgb*glow;c*=ex;vec2 q=(u-.5)*vec2(mix(1.,asp,.4),1.);c*=1.-dot(q,q)*.55;c=film(c*.82);}
     c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));if(agx<.5){c+=vec3(-.010,.0,.022)*(1.-l)*(1.-l);c=mix(vec3(l),c,1.08);}
     float n=fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*mix(.022,.006,agx)*(1.-l*.6);c=mix(c,vec3(1.,.90,.74),warm);gl_FragColor=vec4(c*(1.-dark),1.);}`,
   );
@@ -81,7 +94,16 @@ export function post(r) {
     r.autoClear = true;
   };
   return {
-    main,
+    get main() {
+      return to;
+    },
+    // true draws into the plain buffer: for moving frames only
+    draft(on) {
+      to = on ? plain : main;
+      mHalf.uniforms.s.value = mOut.uniforms.s.value = to.texture;
+      mHalf.uniforms.d.value = to.depthTexture;
+      mOut.uniforms.aa.value = on ? 1 : 0;
+    },
     smooth(n) {
       if (main.samples !== n) {
         main.samples = n;
@@ -90,6 +112,7 @@ export function post(r) {
     },
     size(w, h) {
       main.setSize(w, h);
+      plain.setSize(w, h);
       const s = (k) => [Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))];
       half.setSize(...s(2));
       dof.setSize(...s(2));
@@ -101,6 +124,7 @@ export function post(r) {
       const a = Math.round(main.width * k),
         b = Math.round(main.height * k);
       main.viewport.set(0, 0, a, b);
+      plain.viewport.set(0, 0, a, b);
       part.value.set(a / main.width, b / main.height);
       lim.value.set((a - 0.5) / main.width, (b - 0.5) / main.height);
       return [a, b];
