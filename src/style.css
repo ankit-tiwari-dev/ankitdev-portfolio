@@ -189,6 +189,8 @@ header nav > a:hover {
 }
 /* the last chapter is in daylight: dark ink on warm light */
 .scrim::after {
+  --a: 0.72;
+  --e: 54%;
   content: '';
   position: absolute;
   inset: 0;
@@ -196,10 +198,52 @@ header nav > a:hover {
   transition: opacity 0.5s;
   background: linear-gradient(
     90deg,
-    rgba(255, 240, 216, 0.97) 0,
-    rgba(255, 238, 212, 0.9) 26%,
-    rgba(255, 236, 208, 0.5) 42%,
-    rgba(255, 236, 208, 0) 60%
+    rgba(255, 235, 206, calc(var(--a) * 1)) calc(var(--e) * 0),
+    rgba(255, 235, 206, calc(var(--a) * 0.97)) calc(var(--e) * 0.3),
+    rgba(255, 235, 206, calc(var(--a) * 0.82)) calc(var(--e) * 0.48),
+    rgba(255, 235, 206, calc(var(--a) * 0.58)) calc(var(--e) * 0.62),
+    rgba(255, 235, 206, calc(var(--a) * 0.32)) calc(var(--e) * 0.75),
+    rgba(255, 235, 206, calc(var(--a) * 0.11)) calc(var(--e) * 0.87),
+    rgba(255, 235, 206, calc(var(--a) * 0.025)) calc(var(--e) * 0.95),
+    rgba(255, 235, 206, calc(var(--a) * 0)) calc(var(--e) * 1)
+  );
+}
+/* the desk at night is warm, so the shade behind the text is a warm brown-black that fades without an edge */
+.desk {
+  --a: 0.66;
+  --e: 56%;
+}
+.desk.c1 {
+  --a: 0.5;
+}
+.desk.c5 {
+  --a: 0.84;
+}
+.desk.c2 {
+  --a: 0.95;
+  --e: 36%;
+}
+.desk .scrim {
+  background: linear-gradient(
+    90deg,
+    rgba(14, 9, 7, calc(var(--a) * 1)) calc(var(--e) * 0),
+    rgba(14, 9, 7, calc(var(--a) * 0.97)) calc(var(--e) * 0.3),
+    rgba(14, 9, 7, calc(var(--a) * 0.82)) calc(var(--e) * 0.48),
+    rgba(14, 9, 7, calc(var(--a) * 0.58)) calc(var(--e) * 0.62),
+    rgba(14, 9, 7, calc(var(--a) * 0.32)) calc(var(--e) * 0.75),
+    rgba(14, 9, 7, calc(var(--a) * 0.11)) calc(var(--e) * 0.87),
+    rgba(14, 9, 7, calc(var(--a) * 0.025)) calc(var(--e) * 0.95),
+    rgba(14, 9, 7, calc(var(--a) * 0)) calc(var(--e) * 1)
+  );
+}
+.desk header::before {
+  height: 120px;
+  background: linear-gradient(
+    rgba(14, 9, 7, 0.9),
+    rgba(14, 9, 7, 0.78) 42%,
+    rgba(14, 9, 7, 0.4) 66%,
+    rgba(14, 9, 7, 0.12) 86%,
+    transparent
   );
 }
 .dawn .scrim {
@@ -212,8 +256,8 @@ header::before {
   transition: opacity 0.5s;
 }
 .dawn header::before {
-  opacity: 0;
-  transition-duration: 0.15s;
+  height: 120px;
+  background: linear-gradient(rgba(255, 236, 208, 0.9), rgba(255, 236, 208, 0.66) 50%, rgba(255, 236, 208, 0));
 }
 .dawn .name,
 .dawn header nav > a,
@@ -264,7 +308,7 @@ main {
   pointer-events: auto;
 }
 @media (min-width: 900px) {
-  .shot[data-ch='11'] .copy {
+  .shot[data-ch='12'] .copy {
     width: min(25vw, 400px);
   }
 }
@@ -278,6 +322,8 @@ h2 {
 }
 h1 {
   font-size: clamp(46px, 6.2vw, 104px);
+  padding-left: 0.26em;
+  border-left: 4px solid #ffc23a;
 }
 .copy h2 {
   font-size: clamp(34px, 3.7vw, 62px);
@@ -478,6 +524,16 @@ dialog :focus-visible {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+.text .shotpic {
+  max-width: none;
+}
+.text .shotpic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #d0c6b0;
+  border-radius: 10px;
+}
 .text .stack {
   padding: 14px 18px;
   border-radius: 10px;
@@ -519,6 +575,15 @@ dialog :focus-visible {
       rgba(6, 11, 23, 0.96) 34%,
       rgba(6, 11, 23, 0.8) 43%,
       rgba(6, 11, 23, 0) 60%
+    );
+  }
+  .desk .scrim {
+    background: linear-gradient(
+      0deg,
+      rgba(14, 9, 7, 0.97) 0,
+      rgba(14, 9, 7, 0.94) 34%,
+      rgba(14, 9, 7, 0.74) 43%,
+      rgba(14, 9, 7, 0) 58%
     );
   }
   .scrim::after {

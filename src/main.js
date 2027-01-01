@@ -1,15 +1,11 @@
 import '@fontsource-variable/mona-sans/wdth.css';
 import './style.css';
-import { pose, ramp, CUT, OPEN, WIRE_END, DAY, END, READY } from './path.js';
+import { PLATES, pose, ramp, CUT, OPEN, WIRE_END, DAY, START, END } from './path.js';
 const $ = (s, r = document) => [...r.querySelectorAll(s)],
   root = document.documentElement,
   main = document.querySelector('main');
-// while the journey is being built, chapters that are not ready yet stay off the page
-if (READY < 12) {
-  $('.shot').forEach((e) => +e.dataset.ch > READY && e.remove());
-  $('#menuL a').forEach((a) => +a.dataset.go > READY && a.parentNode.remove());
-}
-const TOTAL = READY < 12 ? Math.max(...$('.shot').map((e) => +e.dataset.at)) + 0.3 : END;
+const TOTAL = END - START,
+  part = (at) => (at - START) / TOTAL; // how far down the page a step is
 const A = './a/',
   shots = $('.shot').map((e) => ({
     e,
@@ -24,16 +20,16 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'),
   q = new URLSearchParams(location.search),
   probe = q.has('probe');
 let live = false,
-  cur = 0,
-  goal = 0,
+  cur = START,
+  goal = START,
   drive = null;
 main.style.height = `calc(${TOTAL * 78}vh + 100vh)`;
 const span = () => main.offsetHeight - innerHeight,
-  scrollP = () => Math.min(1, Math.max(0, scrollY / span())) * TOTAL;
+  scrollP = () => START + Math.min(1, Math.max(0, scrollY / span())) * TOTAL;
 function layout() {
   const h = span();
   shots.forEach((s) => {
-    s.e.style.top = (s.at / TOTAL) * h + 'px';
+    s.e.style.top = part(s.at) * h + 'px';
   });
 }
 // Links inside the page: near ones glide, far ones cut straight there
@@ -43,7 +39,7 @@ function go(s, instant) {
     goal = s.at;
     if (live) jump(s.at);
   }
-  scrollTo({ top: (s.at / TOTAL) * span(), behavior: calm.matches || far || instant ? 'instant' : 'smooth' });
+  scrollTo({ top: part(s.at) * span(), behavior: calm.matches || far || instant ? 'instant' : 'smooth' });
 }
 $('a[href^="#"]').forEach((a) =>
   a.addEventListener('click', (e) => {
@@ -98,7 +94,11 @@ function chapter() {
     if (s.at - 0.6 <= cur) n = i;
   });
   root.classList.toggle('dawn', cur > DAY + 0.3);
-  const c = cur > DAY ? 12 : shots[n].ch;
+  root.classList.toggle('desk', cur < CUT);
+  root.classList.toggle('c1', cur < -2.9);
+  root.classList.toggle('c2', cur >= -2.9 && cur < 0.4);
+  root.classList.toggle('c5', cur > 7.1 && cur < 8.7);
+  const c = cur > DAY ? 13 : shots[n].ch;
   if (c === chap) return;
   chap = c;
   mT.textContent = names[c - 1];
@@ -135,6 +135,7 @@ $('dialog').forEach((d) => {
 // Stills: first paint, reduced motion, browsers without WebGL, and while a later chapter is still loading
 const stills = document.getElementById('stills'),
   shape = () => (innerWidth < innerHeight ? 'tall' : 'wide');
+const still_ = (at) => String(at).replace('.', '_').replace('-', 'n');
 let kind = '';
 function buildStills() {
   if (kind === shape()) return;
@@ -144,7 +145,7 @@ function buildStills() {
       const m = new Image();
       m.alt = '';
       m.fetchPriority = 'high';
-      m.dataset.src = `./stills/${kind}-${String(s.at).replace('.', '_')}.jpg`;
+      m.dataset.src = `./stills/${kind}-${still_(s.at)}.jpg`;
       m.style.background = `url(${m.dataset.src.replace('.jpg', '-s.webp')}) center/cover`;
       return m;
     }),
@@ -208,7 +209,7 @@ let jump = (p) => {
 layout();
 {
   const s = location.hash && shots.find((s) => s.e.id && '#' + s.e.id === location.hash);
-  if (s && !scrollY) scrollTo({ top: (s.at / TOTAL) * span(), behavior: 'instant' });
+  if (s && !scrollY) scrollTo({ top: part(s.at) * span(), behavior: 'instant' });
 }
 cur = goal = scrollP();
 buildStills();
@@ -229,7 +230,7 @@ addEventListener('resize', () => {
   buildStills();
   if (innerWidth !== keep) {
     keep = innerWidth;
-    scrollTo({ top: (u / TOTAL) * span(), behavior: 'instant' });
+    scrollTo({ top: part(u) * span(), behavior: 'instant' });
   }
   goal = scrollP();
   drive?.size();
@@ -295,19 +296,32 @@ async function start() {
         i.onerror = no;
         i.src = A + u;
       }),
-    sets = ['desk', 'room', 'near', 'far', 'keys', 'shelf'],
+    sets = ['desk', 'room', 'trim', 'near', 'far', 'plants', 'keys', 'shelf'],
+    sites = [
+      'stridewell',
+      'medaimart',
+      'proctord-docs',
+    ],
     maps = async (p) => Object.fromEntries(await Promise.all(sets.map(async (k) => [k, await lmap(p + k)])));
-  const [scale, g1, e1, e2, city, lm, scr] = await Promise.all([
+  // renders for the resting views: one set for wide windows, one for tall ones
+  const upright = innerWidth < innerHeight,
+    // only the renders that exist so far; every other stop shows the baked light
+    made = upright ? [] : ['open'],
+    plates = Object.fromEntries(Object.entries(PLATES[upright ? 'tall' : 'wide']).filter(([n]) => made.includes(n))),
+    plateFile = (n) => `plate-${n}${upright ? '-t' : ''}.webp`;
+  const [scale, g1, e1, e2, city, lm, scr, pics, , first] = await Promise.all([
     json('scale.json'),
     load('desk.glb'),
     hdr('env_desk.hdr'),
     hdr('env_shelf.hdr'),
-    tex(A + 'city.webp', { flip: true }),
+    tex(A + 'city.webp', { flip: true, rep: true }),
     maps('lm_'),
     img('screen.webp'),
+    Promise.all(sites.map((f) => img(`site-${f}${innerWidth < 700 ? '-m' : ''}.webp`))),
     document.fonts.load('700 40px "Mona Sans Variable"'),
+    made.includes('open') ? img(plateFile('open')).catch(() => null) : null,
   ]);
-  const D = await desk({ gltf: g1, env: env(e1), shelfEnv: env(e2), scale, city, lm, screen: scr }),
+  const D = await desk({ gltf: g1, env: env(e1), shelfEnv: env(e2), scale, city, lm, screen: scr, sites: pics }),
     W = wire();
   let R = null,
     bayB = false,
@@ -320,16 +334,22 @@ async function start() {
   r.setClearColor(0x000000, 1);
   let w = 0,
     h = 0,
-    q0 = 1,
+    full = 1, // pixels per CSS pixel at full size
+    view = 1, // share of full size the scene is drawn at right now
     small = false,
     blink = 0;
   const v = new THREE.Vector3();
+  const zoom = (k) => {
+    view = k;
+    R?.view(...P.view(k));
+  };
   const size = () => {
     const cw = document.documentElement.clientWidth,
       ch = canvas.clientHeight || innerHeight,
       dpr = devicePixelRatio || 1,
-      // phone screens are dense and held close, so they get more pixels and never drop below 1.5 per CSS pixel
-      k = cw < 700 ? Math.max(Math.min(dpr, 2.25) * q0, Math.min(dpr, 1.5)) : Math.min(dpr, 1.25) * q0;
+      // phone screens are dense and held close, so they get more pixels
+      k = cw < 700 ? Math.min(dpr, 2.25) : Math.min(dpr, 1.25);
+    full = k;
     small = cw < 700;
     r.setPixelRatio(1);
     w = Math.round(cw * k);
@@ -337,6 +357,7 @@ async function start() {
     r.setSize(w, h, false);
     P.size(w, h);
     R?.size(w, h);
+    zoom(view);
     for (const c of [cam, wcam, scam]) c.aspect = w / h;
     wcam.updateProjectionMatrix();
   };
@@ -362,7 +383,8 @@ async function start() {
     if (p < CUT || p >= DAY) {
       const am = p >= DAY,
         a = place(cam, pose(am ? 'day' : 'desk', p, asp));
-      D.update(p, t, cam, press(p), am);
+      // the wall socket sits right beside the light strip, so the eye closes down a little on the way in
+      D.update(p, t, cam, press(p), am, am ? 1 : 1 - 0.55 * ramp(8.6, 9.5, p));
       r.setRenderTarget(P.main);
       r.setClearColor(0x05080f, 1);
       r.clear();
@@ -372,8 +394,9 @@ async function start() {
         far: 40,
         focus: a[9],
         blur: a[10],
-        glow: am ? 0.34 : 0.42,
-        ex: am ? 1.05 : 1.25,
+        // on the desk only what lies behind the subject may soften, and nothing does where there is something to read
+        front: p > 8.9 && !am ? 1 : 0,
+        agx: 1,
         dark: am ? 0 : ramp(10.08, CUT, p),
         warm: am ? 0.6 * (1 - ramp(DAY, DAY + 0.22, p)) : 0,
         t,
@@ -440,6 +463,22 @@ async function start() {
   };
   D.screens.forEach((t) => r.initTexture(t));
   r.initTexture(D.book.map);
+  if (first) D.rest(r, plates.open, first);
+  // the other renders load as their stop comes near; until then, or if one fails, the baked light shows
+  const asked = new Set(['open']),
+    near = (p) => {
+      for (const n in plates) {
+        const [a, , , d] = plates[n].at;
+        if (asked.has(n) || p < a - 3.5 || p > d + 1.5 || (plates[n].day && !day)) continue;
+        asked.add(n);
+        ready.push(
+          img(plateFile(n))
+            .then((i) => i.decode().then(() => D.rest(r, plates[n], i)))
+            .catch(() => console.warn('no render for', n)),
+        );
+      }
+    },
+    ready = [];
   await warm(D.scene, cam);
   draw(Math.min(cur, 10), 0);
   const upload = (o) =>
@@ -462,6 +501,7 @@ async function start() {
     const x = room({ hall, racks, env: env(e), scale, lm: { hall: l[0], floor: l[1], racks: l.slice(3) }, data });
     x.addBay(a, l[2], 'lm_bay_a');
     x.size(w, h);
+    x.view(...P.view(view));
     upload(x.scene);
     await warm(x.scene, scam);
     R = x;
@@ -496,7 +536,10 @@ async function start() {
   };
   let then = 0,
     slow = 0,
-    smaller = false,
+    fast = 0,
+    low = 1,
+    moved = 0,
+    drawn = 0,
     loading = true,
     hold = false,
     t = 0;
@@ -511,24 +554,32 @@ async function start() {
     cur += (goal - cur) * (1 - Math.exp(-dt * 5.2));
     if (Math.abs(goal - cur) < 1e-4) cur = goal;
     blink = Math.max(0, blink - dt * 2.4);
-    // resizing clears the canvas, so it has to happen just before a draw, never after one
-    if (smaller) {
-      smaller = false;
-      q0 *= 0.88;
-      size();
-    }
+    // full size whenever the picture is at rest; only while the camera moves may a slow graphics chip draw fewer pixels
+    if (Math.abs(goal - cur) > 0.012 || blink > 0) moved = now;
+    const moving = now - moved < 150,
+      want = moving ? low : 1;
+    if (view !== want) zoom(want > view ? Math.min(want, view + dt * 1.6) : Math.max(want, view - dt * 1.6));
+    // at rest only the rain, steam and cursor move, and 30 frames a second is plenty for them
+    if (!lock && !moving && view === 1 && cur === goal && (cur < CUT || cur >= DAY) && now - drawn < 30) return;
+    drawn = now;
     const ok = can(cur);
+    near(cur);
     root.classList.toggle('wait', !ok);
     if (ok) draw(cur, t);
     else showStill();
     copy(cur);
-    // keep it smooth on slow graphics chips: lower the picture size a step when frames run long
+    // while moving, drop a step when frames run long and climb back when they don't
     // (single long frames while chapters are still loading don't count)
-    if (!lock && ok && document.visibilityState === 'visible' && raw < (loading ? 60 : 400)) {
+    if (!lock && ok && moving && document.visibilityState === 'visible' && raw < (loading ? 60 : 400)) {
+      const floor = small ? Math.min(1, 1.5 / full) : 0.8;
       slow = raw > 27 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 24 && q0 > 0.6) {
-        slow = 0;
-        smaller = true;
+      fast = raw < 20 ? fast + 1 : Math.max(0, fast - 2);
+      if (slow > 10) {
+        slow = fast = 0;
+        low = Math.max(floor, low - 0.07);
+      } else if (fast > 120) {
+        fast = 0;
+        low = Math.min(1, low + 0.07);
       }
     }
   };
@@ -547,26 +598,25 @@ async function start() {
         return R;
       },
       cams: { cam, wcam, scam },
-      at(p, tt = 3) {
+      at(p, tt = 3.4) {
         hold = true;
         cur = goal = p;
         root.classList.remove('wait');
+        near(p);
         draw(p, tt);
         copy(p);
         chapter();
         return last;
       },
+      plates: () => Promise.all(ready),
       pose: () => last,
       cur: () => cur,
       resume() {
         hold = false;
         then = performance.now();
       },
-      scale: (x) => {
-        q0 = x;
-        size();
-      },
-      dims: () => [w, h],
+      scale: zoom,
+      dims: () => [Math.round(w * view), Math.round(h * view)],
       sync() {
         const g = r.getContext(),
           b = new Uint8Array(4);
