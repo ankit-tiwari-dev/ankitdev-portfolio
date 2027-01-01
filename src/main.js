@@ -305,9 +305,7 @@ async function start() {
     maps = async (p) => Object.fromEntries(await Promise.all(sets.map(async (k) => [k, await lmap(p + k)])));
   // renders for the resting views: one set for wide windows, one for tall ones
   const upright = innerWidth < innerHeight,
-    // only the renders that exist so far; every other stop shows the baked light
-    made = upright ? [] : ['open', 'sites', 'note', 'shelf', 'enter', 'sun'],
-    plates = Object.fromEntries(Object.entries(PLATES[upright ? 'tall' : 'wide']).filter(([n]) => made.includes(n))),
+    plates = PLATES[upright ? 'tall' : 'wide'],
     plateFile = (n) => `plate-${n}${upright ? '-t' : ''}.webp`;
   const [scale, g1, e1, e2, city, lm, scr, pics, , first] = await Promise.all([
     json('scale.json'),
@@ -319,7 +317,7 @@ async function start() {
     img('screen.webp'),
     Promise.all(sites.map((f) => img(`site-${f}${innerWidth < 700 ? '-m' : ''}.webp`))),
     document.fonts.load('700 40px "Mona Sans Variable"'),
-    made.includes('open') ? img(plateFile('open')).catch(() => null) : null,
+    img(plateFile('open')).catch(() => null),
   ]);
   const D = await desk({ gltf: g1, env: env(e1), shelfEnv: env(e2), scale, city, lm, screen: scr, sites: pics }),
     W = wire();
