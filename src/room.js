@@ -254,8 +254,10 @@ export function room({ hall, racks, env, scale, lm, data }) {
     rt,
     addBay,
     live,
-    size(w, h) {
+    view(w, h) {
       res.value.set(w, h);
+    },
+    size(w, h) {
       rt.setSize(Math.round(w / 4), Math.round(h / 4));
     },
     update(u, t, cam) {

@@ -4,20 +4,21 @@ My portfolio, built as one 3D journey you move through by scrolling. A request l
 
 **Live:** [ankitdev-portfolio.vercel.app](https://ankitdev-portfolio.vercel.app)
 
-## The twelve stops
+## The thirteen stops
 
 1. **The desk at night.** My name and what I do.
-2. **The notebook.** Pages turn from 2023 to December 2026.
-3. **The shelf.** Competition places, the Dean's List and certificates.
-4. **The Enter key.** The request sets off.
-5. **Inside the cable.** Six rings, one for each idea I use to keep a request safe.
-6. **TestDino.** A rack of eight servers, one for each part of my internship.
-7. **Proctord.** A checkpoint lets `git status` through and blocks `rm -rf`.
-8. **MedAImart.** A medicine pack passes each check between seller and buyer.
-9. **Stridewell.** A climber on a mountain trail.
-10. **Incident Triage.** An alarm panel goes from red to yellow to green.
-11. **The tool wall.** My skills, in eight groups.
-12. **Sunrise.** My resume and how to reach me.
+2. **My websites.** Three live sites I built, shown on the desk monitor.
+3. **The notebook.** Pages turn from 2023 to December 2026.
+4. **The shelf.** Competition places, the Dean's List and certificates.
+5. **The Enter key.** The request sets off.
+6. **Inside the cable.** Six rings, one for each idea I use to keep a request safe.
+7. **TestDino.** A rack of eight servers, one for each part of my internship.
+8. **Proctord.** A checkpoint lets `git status` through and blocks `rm -rf`.
+9. **MedAImart.** A medicine pack passes each check between seller and buyer.
+10. **Stridewell.** A climber on a mountain trail.
+11. **Incident Triage.** An alarm panel goes from red to yellow to green.
+12. **The tool wall.** My skills, in eight groups.
+13. **Sunrise.** My resume and how to reach me.
 
 Every stop has a button that opens the full details, and the chapter menu jumps to any of them. Visitors who prefer reduced motion, or whose browser has no WebGL, get still pictures with the same content.
 

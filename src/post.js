@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 // One half-size copy of the frame feeds both the lens blur and the glow.
+// The scene can be drawn into a smaller corner of its buffer (view) while the page output stays full size,
+// so nothing is ever resized while scrolling.
 const vs = `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const mat = (uniforms, fragmentShader, o) =>
   new THREE.ShaderMaterial({
@@ -22,11 +24,13 @@ export function post(r) {
     }),
     dof = new THREE.WebGLRenderTarget(4, 4, T),
     dn = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, T));
-  const lens = { near: { value: 0.01 }, far: { value: 30 }, focus: { value: 1 }, blur: { value: 0 } };
-  const coc = `uniform float near,far,focus,blur;float lin(float d){return near*far/(far-d*(far-near));}float coc(float d){float z=lin(d);return clamp((z-focus)/z*blur*1.7,-1.,1.);}`;
+  const lens = { near: { value: 0.01 }, far: { value: 30 }, focus: { value: 1 }, blur: { value: 0 }, front: { value: 1 } },
+    part = { value: v().set(1, 1) },
+    lim = { value: v().set(1, 1) };
+  const coc = `uniform float near,far,focus,blur,front;float lin(float d){return near*far/(far-d*(far-near));}float coc(float d){float z=lin(d);return clamp((z-focus)/z*blur*1.7,-front,1.);}`;
   const mHalf = mat(
-    { s: { value: main.texture }, d: { value: main.depthTexture }, ...lens },
-    `uniform sampler2D s,d;${coc}void main(){vec3 c=min(texture2D(s,u).rgb,vec3(9.));gl_FragColor=vec4(c,coc(texture2D(d,u).r));}`,
+    { s: { value: main.texture }, d: { value: main.depthTexture }, ...lens, part, lim },
+    `uniform sampler2D s,d;uniform vec2 part,lim;${coc}void main(){vec2 k=min(u*part,lim);vec3 c=min(texture2D(s,k).rgb,vec3(9.));gl_FragColor=vec4(c,coc(texture2D(d,k).r));}`,
   );
   const mDof = mat(
     { s: { value: half.texture }, px: { value: v() } },
@@ -54,12 +58,15 @@ export function post(r) {
       warm: { value: 0 },
       t: { value: 0 },
       asp: { value: 1 },
+      agx: { value: 0 },
+      part,
+      lim,
     },
-    `uniform sampler2D s,f,b;uniform float use,glow,ex,dark,warm,t,asp;
+    `uniform sampler2D s,f,b;uniform float use,glow,ex,dark,warm,t,asp,agx;uniform vec2 part,lim;
     vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-    void main(){vec3 c=texture2D(s,u).rgb;if(use>.5){vec2 o=.75/vec2(textureSize(f,0));vec4 d1=texture2D(f,u+o),d2=texture2D(f,u-o),d3=texture2D(f,u+vec2(o.x,-o.y)),d4=texture2D(f,u+vec2(-o.x,o.y));float k=max(max(abs(d1.a),abs(d2.a)),max(abs(d3.a),abs(d4.a)));c=mix(c,.25*(d1+d2+d3+d4).rgb,smoothstep(.10,.26,k));}c+=texture2D(b,u).rgb*glow;c*=ex;vec2 q=(u-.5)*vec2(mix(1.,asp,.4),1.);c*=1.-dot(q,q)*.55;
-    c=film(c*.82);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c+=vec3(-.010,.0,.022)*(1.-l)*(1.-l);c=mix(vec3(l),c,1.08);
-    float n=fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*.022*(1.-l*.6);c=mix(c,vec3(1.,.90,.74),warm);gl_FragColor=vec4(c*(1.-dark),1.);}`,
+    void main(){vec4 m=texture2D(s,min(u*part,lim));vec3 c=m.rgb;if(use>.5){vec2 o=.75/vec2(textureSize(f,0));vec4 d1=texture2D(f,u+o),d2=texture2D(f,u-o),d3=texture2D(f,u+vec2(o.x,-o.y)),d4=texture2D(f,u+vec2(-o.x,o.y));float k=max(max(abs(d1.a),abs(d2.a)),max(abs(d3.a),abs(d4.a)));c=mix(c,.25*(d1+d2+d3+d4).rgb,smoothstep(.10,.26,k));}if(agx<.5){c+=texture2D(b,u).rgb*glow;c*=ex;vec2 q=(u-.5)*vec2(mix(1.,asp,.4),1.);c*=1.-dot(q,q)*.55;c=film(c*.82);}
+    c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));if(agx<.5){c+=vec3(-.010,.0,.022)*(1.-l)*(1.-l);c=mix(vec3(l),c,1.08);}
+    float n=fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*mix(.022,.006,agx)*(1.-l*.6);c=mix(c,vec3(1.,.90,.74),warm);gl_FragColor=vec4(c*(1.-dark),1.);}`,
   );
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
@@ -89,25 +96,36 @@ export function post(r) {
       dn.forEach((d, i) => d.setSize(...s(4 << i)));
       mOut.uniforms.asp.value = w / h;
     },
-    run({ near, far, focus, blur, glow = 0.5, ex = 1, dark = 0, warm = 0, t = 0 }) {
+    // draw the scene at k of full size; returns the pixels used
+    view(k) {
+      const a = Math.round(main.width * k),
+        b = Math.round(main.height * k);
+      main.viewport.set(0, 0, a, b);
+      part.value.set(a / main.width, b / main.height);
+      lim.value.set((a - 0.5) / main.width, (b - 0.5) / main.height);
+      return [a, b];
+    },
+    run({ near, far, focus, blur, glow = 0.5, ex = 1, dark = 0, warm = 0, agx = 0, t = 0, front = 1 }) {
       lens.near.value = near;
       lens.far.value = far;
       lens.focus.value = focus;
       lens.blur.value = blur;
-      go(mHalf, half);
+      lens.front.value = front;
+      // the desk arrives finished (agx): no glow, and no extra pass at all unless something is out of focus
       const use = blur > 0.02;
+      if (use || !agx) go(mHalf, half);
       if (use) {
         mDof.uniforms.px.value.set(1 / half.width, 1 / half.height);
         go(mDof, dof);
       }
-      dn.forEach((d, i) => {
+      if (!agx) dn.forEach((d, i) => {
         const from = i ? dn[i - 1] : half;
         mDn.uniforms.s.value = from.texture;
         mDn.uniforms.px.value.set(1 / from.width, 1 / from.height);
         mDn.uniforms.th.value = i ? 0 : 1;
         go(mDn, d);
       });
-      for (let i = 2; i >= 0; i--) {
+      for (let i = agx ? -1 : 2; i >= 0; i--) {
         mUp.uniforms.s.value = dn[i + 1].texture;
         mUp.uniforms.px.value.set(0.5 / dn[i + 1].width, 0.5 / dn[i + 1].height);
         go(mUp, dn[i], false);
@@ -118,6 +136,7 @@ export function post(r) {
       o.ex.value = ex;
       o.dark.value = dark;
       o.warm.value = warm;
+      o.agx.value = agx;
       o.t.value = t;
       go(mOut, null);
     },

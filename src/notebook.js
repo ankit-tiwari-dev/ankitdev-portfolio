@@ -230,19 +230,19 @@ function art() {
   t.anisotropy = 12;
   return t;
 }
-// Lit by the same lamp, window and monitor as the baked desk around it
+// Lit to match the baked desk around it: warm light from above, rain light from the left, the monitor
 export const lit = (map, extra = '') =>
   new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { m: { value: map }, day: { value: 0 } },
     vertexShader: `attribute vec4 cell;varying vec2 u;varying vec3 n,w;varying vec4 c;void main(){u=uv;c=cell;w=(modelMatrix*vec4(position,1.)).xyz;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: `uniform sampler2D m;uniform float day;varying vec2 u;varying vec3 n,w;varying vec4 c;void main(){vec3 N=normalize(n);bool f=gl_FrontFacing;if(!f)N=-N;float k=f?c.x:c.y;vec2 q=vec2(f?u.x:1.-u.x,1.-u.y);vec3 a=texture2D(m,(vec2(mod(k,4.),floor(k/4.))+vec2(.004)+q*.992)/vec2(4.,2.)).rgb;
-    vec3 L=vec3(.835,1.40,-.165)-w;float d=dot(L,L);L/=sqrt(d);float l=max(dot(N,L)*.85+.15,0.)*1.05/d;vec3 win=vec3(.055,.095,.19)*(.55+.45*N.y-.25*N.z);vec3 mon=vec3(.10,.15,.24)*max(dot(N,normalize(vec3(.20,1.045,-.17)-w)),0.)*.5;
-    vec3 I=mix(vec3(1.,.66,.38)*l*1.6+win*1.2+mon+vec3(.03,.024,.02),vec3(.42,.40,.44)+vec3(1.,.62,.34)*max(dot(N,normalize(vec3(-.35,.34,-.87))),0.)*1.1,day);float sp=smoothstep(0.,.10,f?u.x:1.-u.x);I*=mix(.62,1.,sp);${extra}gl_FragColor=vec4(a*I,1.);}`,
+    vec3 L=vec3(.35,2.75,1.15)-w;float d=dot(L,L);L/=sqrt(d);float l=max(dot(N,L)*.85+.15,0.)*3.6/d;vec3 win=vec3(.030,.045,.085)*(.55+.45*N.y-.45*N.x);vec3 mon=vec3(.16,.19,.24)*max(dot(N,normalize(vec3(.27,1.165,.30)-w)),0.)*.35;
+    vec3 I=mix(vec3(1.,.68,.42)*l*.42+win+mon+vec3(.060,.042,.030),vec3(.36,.33,.34)+vec3(1.,.66,.42)*max(dot(N,normalize(vec3(-.80,.30,.45))),0.)*.9,day);float sp=smoothstep(0.,.10,f?u.x:1.-u.x);I*=mix(.62,1.,sp);${extra}gl_FragColor=vec4(a*I,1.);}`,
   });
 export function notebook() {
   const group = new THREE.Group();
-  group.position.set(-0.335, 0.741, 0.165);
+  group.position.set(-0.72, 0.745, 0.6);
   group.rotation.y = (8 * Math.PI) / 180;
   const map = art(),
     m = lit(map),
@@ -298,7 +298,8 @@ export function notebook() {
   sh.rotation.x = -Math.PI / 2;
   sh.position.set(-0.088, 0.0006, 0.006);
   group.add(sh);
-  const leaf = (cells, stiff, w = W, h = H) => {
+  // glued: the sheet stuck to the inside of the cover, so it stays as straight as the cover until both lie flat
+  const leaf = (cells, stiff, w = W, h = H, glued = false) => {
     const o = new THREE.Mesh(flat(w, h, 0, cells), m);
     o.frustumCulled = false;
     group.add(o);
@@ -306,21 +307,22 @@ export function notebook() {
       Q = o.geometry.attributes.normal;
     o.geometry.attributes.position.usage = Q.usage = THREE.DynamicDrawUsage;
     let old = -1;
-    return (k, y0, y1, lift = 1) => {
+    return (k, y0, y1, lift = 1, x0 = 0) => {
       if (k + lift * 9 === old) return;
       old = k + lift * 9;
       const a = Math.PI * k,
         arc = Math.sin(a) * (1 - stiff),
         ds = w / N,
         base = y0 + (y1 - y0) * k;
-      let X = 0,
+      let X = x0,
         Y = base;
       for (let i = 0; i <= N; i++) {
         const s = i / N,
-          th =
-            a +
-            arc * 1.15 * (0.35 - s) * (k < 0.5 ? 1 : 0.8) +
-            0.32 * lift * (1 - stiff) * Math.exp(-s * 7) * (k < 0.5 ? 1 - 2 * k : -(2 * k - 1));
+          th = glued
+            ? a - 0.15 * ramp(0.85, 1, k) * Math.exp(-s * 7)
+            : a +
+              arc * 1.15 * (0.35 - s) * (k < 0.5 ? 1 : 0.8) +
+              0.32 * lift * (1 - stiff) * Math.exp(-s * 7) * (k < 0.5 ? 1 - 2 * k : -(2 * k - 1));
         if (i) {
           X += Math.cos(th) * ds;
           Y += Math.sin(th) * ds;
@@ -335,7 +337,7 @@ export function notebook() {
     };
   };
   const cover = leaf([6, 7], 1, W + 0.005, H + 0.008),
-    A = leaf([7, 0], 0.55),
+    A = leaf([7, 0], 1, W, H, true),
     Bb = leaf([1, 2], 0.1),
     Cc = leaf([3, 4], 0.1);
   let was = -1;
@@ -345,12 +347,16 @@ export function notebook() {
     mats: [m, navy, paper],
     update(u) {
       if (u > 7.5 && was > 7.5) return;
-      const o = ramp(0.95, 1.75, u) * (1 - ramp(6.9, 7.4, u)),
-        b = ramp(2.45, 2.95, u) * o,
-        c = ramp(3.5, 4.05, u) * o;
+      // it closes in order, last sheet first, so nothing passes through anything
+      const o = ramp(0.95, 1.75, u) * (1 - ramp(7.05, 7.4, u)),
+        b = ramp(2.45, 2.95, u) * (1 - ramp(6.85, 7.08, u)),
+        c = ramp(3.5, 4.05, u) * (1 - ramp(6.8, 7, u)),
+        // distance from the cover to the sheet on its inner side, measured square to the cover
+        gap = 0.001 + 0.0024 * o,
+        y = 0.0168 - 0.0156 * o - gap * Math.cos(Math.PI * o);
       was = u;
       cover(o, 0.0168, 0.0012);
-      A(o * 0.999, 0.0158, 0.0046, o);
+      A(o, y, y, o, gap * Math.sin(Math.PI * o));
       Bb(b, 0.0152, 0.0054, o);
       Cc(c, 0.0146, 0.0062, o);
       rs.position.set(W / 2, 0.0022 + 0.006, 0);
