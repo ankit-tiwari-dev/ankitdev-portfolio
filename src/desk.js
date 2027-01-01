@@ -37,7 +37,7 @@ const canvasTex = (w, h, draw) => {
   return t;
 };
 const ADD = { blending: THREE.AdditiveBlending };
-export async function desk({ gltf, env, shelfEnv, scale, city, lm, screen, sites }) {
+export async function desk({ gltf, env, shelfEnv, scale, city, lm, screen, sites, lite }) {
   const scene = new THREE.Scene();
   scene.environment = env;
   scene.environmentRotation.y = -Math.PI / 2;
@@ -56,7 +56,8 @@ export async function desk({ gltf, env, shelfEnv, scale, city, lm, screen, sites
   });
   // the monitor before and after Enter: ready pictures, so a change never waits for an upload
   const mk = (sent) =>
-    canvasTex(SW, SH, (x) => {
+    canvasTex(lite ? SW / 2 : SW, lite ? SH / 2 : SH, (x) => {
+      if (lite) x.scale(0.5, 0.5);
       x.drawImage(screen, 0, 0, SW, SH);
       x.fillStyle = '#0a0d13';
       x.fillRect(700, 1096, 60, 90); // the cursor is drawn by the scene, so it can blink
@@ -311,7 +312,7 @@ export async function desk({ gltf, env, shelfEnv, scale, city, lm, screen, sites
   pin.frustumCulled = false;
   scene.add(pin);
 
-  const book = notebook();
+  const book = notebook(lite);
   scene.add(book.group);
   let isDay = false,
     am = null;
@@ -372,8 +373,13 @@ export async function desk({ gltf, env, shelfEnv, scale, city, lm, screen, sites
     },
     // add a render for a resting view; skip: names of things that render leaves out, so they melt away as it fades in
     rest(r, def, img) {
-      plates.push(plate(r, scene, def, img, [glass, clear, steam, pulse, book.group, parts.cursor]));
+      const x = plate(r, scene, def, img, [glass, clear, steam, pulse, book.group, parts.cursor]);
+      plates.push(x);
       plates.sort((a, b) => a.at[0] - b.at[0]);
+      return () => {
+        plates.splice(plates.indexOf(x), 1);
+        x.free();
+      };
     },
     update(p, t, cam, press, day = false, ex = 1) {
       setDay(day && !!am);

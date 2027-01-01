@@ -9,11 +9,12 @@ const W = 0.148,
 const INK = '#1c3a78',
   RED = '#c2541c',
   F = (s, w = 700, e = 'expanded') => `${e === 'expanded' ? '' : ''}${w} ${s}px "Mona Sans Variable",sans-serif`;
-function art() {
+function art(k) {
   const c = document.createElement('canvas');
-  c.width = PW * 4;
-  c.height = PH * 2;
+  c.width = PW * 4 * k;
+  c.height = PH * 2 * k;
   const x = c.getContext('2d');
+  x.scale(k, k);
   x.lineCap = x.lineJoin = 'round';
   const pen = (w = 7, col = INK) => {
     x.lineWidth = w;
@@ -240,11 +241,11 @@ export const lit = (map, extra = '') =>
     vec3 L=vec3(.35,2.75,1.15)-w;float d=dot(L,L);L/=sqrt(d);float l=max(dot(N,L)*.85+.15,0.)*3.6/d;vec3 win=vec3(.030,.045,.085)*(.55+.45*N.y-.45*N.x);vec3 mon=vec3(.16,.19,.24)*max(dot(N,normalize(vec3(.27,1.165,.30)-w)),0.)*.35;
     vec3 I=mix(vec3(1.,.68,.42)*l*.42+win+mon+vec3(.060,.042,.030),vec3(.36,.33,.34)+vec3(1.,.66,.42)*max(dot(N,normalize(vec3(-.80,.30,.45))),0.)*.9,day);float sp=smoothstep(0.,.10,f?u.x:1.-u.x);I*=mix(.62,1.,sp);${extra}gl_FragColor=vec4(a*I,1.);}`,
   });
-export function notebook() {
+export function notebook(lite) {
   const group = new THREE.Group();
   group.position.set(-0.72, 0.745, 0.6);
   group.rotation.y = (8 * Math.PI) / 180;
-  const map = art(),
+  const map = art(lite ? 0.75 : 1),
     m = lit(map),
     flat = (w, h, y, cells, x0 = 0) => {
       const g = new THREE.PlaneGeometry(w, h, N, 1);

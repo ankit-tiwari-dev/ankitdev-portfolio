@@ -43,3 +43,6 @@ export const tex = (url, { srgb = false, flip = false, mip = true, rep = false }
       no,
     ),
   );
+// seen from the desk and through the door: one picture for both
+let rise;
+export const sunrise = () => (rise ??= tex('./a/dawn.webp', { flip: true }));
