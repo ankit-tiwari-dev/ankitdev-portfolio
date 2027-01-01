@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'; import fs from 'fs';
 const b=await chromium.launch();const p=await b.newPage();
-const save=async(name,fn)=>{const d=await p.evaluate(fn);fs.writeFileSync('../tex/'+name,Buffer.from(d.split(',')[1],'base64'))};
+const save=async(name,fn)=>{const d=await p.evaluate(fn);fs.writeFileSync('in/tex/'+name,Buffer.from(d.split(',')[1],'base64'))};
 await save('perf.png',()=>{const n=512,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.fillStyle='#4a4f58';x.fillRect(0,0,n,n);const r=11,dx=32,dy=n/18;for(let j=-1;j<20;j++)for(let i=-1;i<18;i++){const X=i*dx+(j&1?dx/2:0),Y=j*dy;x.beginPath();for(let k=0;k<6;k++)x.lineTo(X+r*1.12*Math.cos(k*Math.PI/3+.52),Y+r*1.12*Math.sin(k*Math.PI/3+.52));x.closePath();x.fillStyle='#6d747f';x.save();x.translate(0,1.8);x.fill();x.restore();x.fillStyle='#050608';x.fill()}return c.toDataURL()});
 await save('switch.png',()=>{const W=2048,H=188,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#23272f';x.fillRect(0,0,W,H);x.fillStyle='#2c313b';x.fillRect(0,0,W,5);
  for(let j=0;j<2;j++)for(let i=0;i<24;i++){const X=190+i*62+Math.floor(i/6)*22,Y=j?100:24;x.fillStyle='#8d939c';x.fillRect(X-3,Y-3,54,62);x.fillStyle='#030406';x.fillRect(X,Y,48,56);x.fillStyle='#14171c';x.fillRect(X+10,j?Y+44:Y,28,12);x.fillStyle='#b98a3a';for(let k=0;k<8;k++)x.fillRect(X+7+k*4.4,j?Y+3:Y+44,2.2,9)}

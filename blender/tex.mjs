@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'; import fs from 'fs';
 const b=await chromium.launch();const p=await b.newPage();
-const save=async(name,fn)=>{const d=await p.evaluate(fn);fs.writeFileSync('../tex/'+name,Buffer.from(d.split(',')[1],'base64'))};
+const save=async(name,fn)=>{const d=await p.evaluate(fn);fs.writeFileSync('in/tex/'+name,Buffer.from(d.split(',')[1],'base64'))};
 await save('screen.png',()=>{const W=2048,H=1152,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#0d1626';x.fillRect(0,0,W,H);
  x.fillStyle='#0a1120';x.fillRect(0,0,W,54);x.fillRect(0,0,330,H);x.fillStyle='#0d1626';x.fillRect(330,8,360,46);
  x.font='24px Consolas';x.fillStyle='#c9d6ea';x.fillText('deliver-report.ts',362,39);x.fillStyle='#61728f';x.fillText('consumer.ts',735,39);x.fillText('schema.sql',960,39);

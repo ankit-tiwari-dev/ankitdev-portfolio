@@ -490,6 +490,8 @@ async function start() {
   };
   let then = 0,
     slow = 0,
+    smaller = false,
+    loading = true,
     hold = false,
     t = 0;
   const lock = q.has('lock') || probe;
@@ -503,23 +505,31 @@ async function start() {
     cur += (goal - cur) * (1 - Math.exp(-dt * 5.2));
     if (Math.abs(goal - cur) < 1e-4) cur = goal;
     blink = Math.max(0, blink - dt * 2.4);
+    // resizing clears the canvas, so it has to happen just before a draw, never after one
+    if (smaller) {
+      smaller = false;
+      q0 *= 0.88;
+      size();
+    }
     const ok = can(cur);
     root.classList.toggle('wait', !ok);
     if (ok) draw(cur, t);
     else showStill();
     copy(cur);
     // keep it smooth on slow graphics chips: lower the picture size a step when frames run long
-    if (!lock && ok && document.visibilityState === 'visible' && raw < 400) {
+    // (single long frames while chapters are still loading don't count)
+    if (!lock && ok && document.visibilityState === 'visible' && raw < (loading ? 60 : 400)) {
       slow = raw > 27 ? slow + 1 : Math.max(0, slow - 0.5);
       if (slow > 24 && q0 > 0.6) {
-        q0 *= 0.88;
         slow = 0;
-        size();
+        smaller = true;
       }
     }
   };
   requestAnimationFrame(tick);
-  later.catch((e) => console.warn('a later chapter failed to load, its picture stays', e));
+  later
+    .catch((e) => console.warn('a later chapter failed to load, its picture stays', e))
+    .finally(() => (loading = false));
   if (probe)
     window.__nd = {
       ready: later,

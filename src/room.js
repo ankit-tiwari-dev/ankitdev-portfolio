@@ -83,9 +83,9 @@ export function room({ hall, racks, env, scale, lm, data }) {
     const c = m.clone();
     map.channel = 1;
     for (const k of ['map']) if (c[k]) c[k].anisotropy = 8;
-    baked(c, map, scale[key], o);
+    baked(c, map, scale[key], { ...o, matte: /^(paint_matte|labels|peg|perf)/.test(m.name) });
     return c;
-  };
+  }; // matte paint shows no reflections, so it skips that cost
   hall.scene.updateMatrixWorld(true);
   hall.scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -206,20 +206,29 @@ export function room({ hall, racks, env, scale, lm, data }) {
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       const k = id(o, /^(test|proc|med|stride|inc|tool)$/);
+      o.userData.m = o.material.name;
       if (!seen.has(o.material.uuid))
         seen.set(
           o.material.uuid,
-          bake(
-            o.material,
-            map,
-            key,
-            TOOL.test(o.material.name)
-              ? { occl: 30, env: 4.5, gain: 7, soft: 0.12 }
-              : { occl: 6, env: 1.15, gain: 1.45, soft: 0.22, lift: TRAIL },
-          ),
+          o.material.transmission
+            ? new THREE.MeshBasicMaterial({
+                color: '#b9d4e6',
+                transparent: true,
+                opacity: 0.16,
+                depthWrite: false,
+              }) /* true refraction would draw the whole room twice */
+            : bake(
+                o.material,
+                map,
+                key,
+                TOOL.test(o.material.name)
+                  ? { occl: 30, env: 4.5, gain: 7, soft: 0.12 }
+                  : { occl: 6, env: 1.15, gain: 1.45, soft: 0.22, lift: TRAIL },
+              ),
         );
       o.material = seen.get(o.material.uuid);
-      (bays[k] ||= []).push(o);
+      if (/^retro/.test(o.userData.m)) o.position.y += 0.075 / o.parent.getWorldScale(new THREE.Vector3()).y;
+      /* clear of its label */ (bays[k] ||= []).push(o);
     });
     for (const k in bays)
       if (!bays[k].led && data.bays[k]?.length) {
@@ -236,6 +245,8 @@ export function room({ hall, racks, env, scale, lm, data }) {
     minFilter: THREE.LinearMipmapLinearFilter,
   });
   refl.value = rt.texture;
+  let odd = false;
+  const at = new THREE.Vector3(1e3, 0, 0);
   const mc = new THREE.PerspectiveCamera(),
     flip = new THREE.Matrix4().makeScale(1, -1, 1);
   return {
@@ -253,6 +264,11 @@ export function room({ hall, racks, env, scale, lm, data }) {
     },
     reflect(r, cam) {
       // mirror the room in the floor (y = 0), only when the floor is in view
+      if (!(odd = !odd) && at.distanceTo(cam.position) < 0.06) {
+        fill(cam, false);
+        return;
+      }
+      at.copy(cam.position); // every second frame is enough for a blurred reflection
       pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       const e = new THREE.Vector3(),
         low = [
